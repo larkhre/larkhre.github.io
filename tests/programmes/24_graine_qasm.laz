@@ -1,0 +1,41 @@
+# v11.7 : graine() rend le hasard reproductible, exporte_qasm() traduit le circuit
+graine(42)
+vox(hasard(1, 6), hasard(1, 6), hasard(1, 100))
+# l'état de Bell, mesuré mille fois : mêmes comptes sur les deux moteurs
+qubits(2)
+superpose(0)
+intrique(0, 1)
+laz r = mesure_repetee(1000)
+voir(r)
+vox(exporte_qasm())
+# une mesure explicite apparaît dans l'export
+laz a = mesure(0)
+laz b = mesure(1)
+vox(a, b)
+vox(exporte_qasm())
+# la même graine redonne les mêmes tirages
+graine(7)
+laz x = hasard(1, 1000000)
+graine(7)
+vox(x == hasard(1, 1000000))
+# trois qubits, les trois portes à un qubit
+qubits(3)
+superpose(0)
+porte_x(1)
+porte_z(2)
+intrique(0, 2)
+vox(mesure_repetee(500))
+vox(exporte_qasm())
+# une porte après une mesure : l'export prévient
+qubits(1)
+superpose(0)
+laz m = mesure(0)
+porte_x(0)
+vox(m)
+vox(exporte_qasm())
+# graine négative ou très grande : acceptée
+graine(-1)
+vox(hasard(1, 10))
+graine(4294967296 + 42)
+vox(hasard(1, 6))
+graine(1.5)

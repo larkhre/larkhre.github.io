@@ -882,11 +882,39 @@ def make_builtins(env, interp=None):
             return c.pop(idx)
         raise LazError("retire() demande une liste ou un dictionnaire en premier argument", line)
 
+    # --- v11.7 : graine(n), un hasard reproductible ---
+    # Sans graine, le hasard vient de la machine. Avec graine(n), les tirages
+    # (hasard, mesure, mesure_repetee) suivent le générateur mulberry32, écrit
+    # à l'identique dans le moteur JavaScript : mêmes tirages sur les deux moteurs.
+    graine_etat = {'a': None}
+
+    def _alea():
+        a = graine_etat['a']
+        if a is None:
+            return random.random()
+        M = 0xFFFFFFFF
+        a = (a + 0x6D2B79F5) & M
+        graine_etat['a'] = a
+        t = ((a ^ (a >> 15)) * (1 | a)) & M
+        t = ((t + ((t ^ (t >> 7)) * (61 | t))) & M) ^ t
+        return ((t ^ (t >> 14)) & M) / 4294967296
+
+    def b_graine(args, line):
+        _need(args, 1, 'graine', line)
+        n = check_number(args[0], line, 'graine()')
+        if isinstance(n, float) and not math.isfinite(n) or n != int(n) or abs(n) > 9007199254740991:
+            raise LazError('graine() attend un nombre entier, par exemple graine(42)', line)
+        graine_etat['a'] = int(n) % 4294967296
+        return None
+
     def b_hasard(args, line):
         _need(args, 2, 'hasard', line)
         a = int(check_number(args[0], line, 'hasard()'))
         b = int(check_number(args[1], line, 'hasard()'))
-        return random.randint(min(a, b), max(a, b))
+        lo, hi = min(a, b), max(a, b)
+        if graine_etat['a'] is None:
+            return random.randint(lo, hi)
+        return lo + int(math.floor(_alea() * (hi - lo + 1)))
 
     def b_arondi(args, line):
         if not args:
@@ -1243,7 +1271,7 @@ def make_builtins(env, interp=None):
     # --- nouveautés v10.0 : Larkhré QUANTIQUE ! ---
     # Un vrai simulateur quantique pédagogique : vecteur d'état complet,
     # portes H/X/Z/CNOT, mesure avec effondrement. Jusqu'à 10 qubits.
-    etat_q = {'n': 0, 'amp': []}
+    etat_q = {'n': 0, 'amp': [], 'journal': []}   # journal : les portes appliquées, pour exporte_qasm()
 
     def _quantique_requis(line):
         if etat_q['n'] == 0:
@@ -1267,6 +1295,7 @@ def make_builtins(env, interp=None):
         etat_q['n'] = n
         etat_q['amp'] = [0j] * (2 ** n)
         etat_q['amp'][0] = 1 + 0j
+        etat_q['journal'] = []
         return None
 
     def _porte_1q(q, m00, m01, m10, m11):
@@ -1285,6 +1314,7 @@ def make_builtins(env, interp=None):
         q = _verifie_qubit(args[0], line, 'superpose()')
         r = 1 / (2 ** 0.5)
         _porte_1q(q, r, r, r, -r)
+        etat_q['journal'].append(('h', q))
         return None
 
     def b_porte_x(args, line):
@@ -1292,6 +1322,7 @@ def make_builtins(env, interp=None):
         _quantique_requis(line)
         q = _verifie_qubit(args[0], line, 'porte_x()')
         _porte_1q(q, 0, 1, 1, 0)
+        etat_q['journal'].append(('x', q))
         return None
 
     def b_porte_z(args, line):
@@ -1299,6 +1330,7 @@ def make_builtins(env, interp=None):
         _quantique_requis(line)
         q = _verifie_qubit(args[0], line, 'porte_z()')
         _porte_1q(q, 1, 0, 0, -1)
+        etat_q['journal'].append(('z', q))
         return None
 
     def b_intrique(args, line):
@@ -1314,6 +1346,7 @@ def make_builtins(env, interp=None):
             if _bit(i, c) == 1 and _bit(i, t) == 0:
                 j = i + pas
                 amp[i], amp[j] = amp[j], amp[i]
+        etat_q['journal'].append(('cx', c, t))
         return None
 
     def b_mesure(args, line):
@@ -1322,7 +1355,8 @@ def make_builtins(env, interp=None):
         q = _verifie_qubit(args[0], line, 'mesure()')
         amp = etat_q['amp']
         p1 = sum(abs(a) ** 2 for i, a in enumerate(amp) if _bit(i, q) == 1)
-        resultat = 1 if random.random() < p1 else 0
+        resultat = 1 if _alea() < p1 else 0
+        etat_q['journal'].append(('mesure', q))
         norme = 0.0
         for i in range(len(amp)):
             if _bit(i, q) != resultat:
@@ -1345,6 +1379,38 @@ def make_builtins(env, interp=None):
                 cle = format(i, '0' + str(n) + 'b')
                 d[cle] = round(p, 4)
         return d
+
+    # --- v11.7 : exporte_qasm(), le circuit au format OpenQASM 3 ---
+    # Le texte renvoyé décrit les portes appliquées depuis le dernier qubits(n),
+    # dans le format que lisent les vrais ordinateurs quantiques.
+    def b_exporte_qasm(args, line):
+        if args:
+            raise LazError("exporte_qasm() ne prend pas d'argument", line)
+        _quantique_requis(line)
+        n = etat_q['n']
+        lignes = ['OPENQASM 3.0;', 'include "stdgates.inc";',
+                  '// Circuit écrit en Larkhré (larkhre.github.io)',
+                  f'qubit[{n}] q;', f'bit[{n}] c;']
+        mesure_vue = False
+        porte_apres_mesure = False
+        corps = []
+        for op in etat_q['journal']:
+            if op[0] == 'mesure':
+                mesure_vue = True
+                corps.append(f'c[{op[1]}] = measure q[{op[1]}];')
+                continue
+            if mesure_vue:
+                porte_apres_mesure = True
+            if op[0] == 'cx':
+                corps.append(f'cx q[{op[1]}], q[{op[2]}];')
+            else:
+                corps.append(f'{op[0]} q[{op[1]}];')
+        if porte_apres_mesure:
+            lignes.append("// Attention : des portes suivent une mesure. Si elles dépendaient de son résultat (kan mesure(...)), cette condition n'est pas exportée.")
+        lignes.extend(corps)
+        if not mesure_vue:
+            lignes.append('c = measure q;')
+        return '\n'.join(lignes)
 
     # --- v11.5 : attends(secondes), une pause ---
     def b_attends(args, line):
@@ -1404,7 +1470,7 @@ def make_builtins(env, interp=None):
                 cumul.append(total)
         comptes = {}
         for _ in range(fois):
-            k = bisect.bisect_left(cumul, random.random() * total)
+            k = bisect.bisect_left(cumul, _alea() * total)
             k = min(k, len(indices) - 1)
             cle = format(indices[k], '0' + str(n) + 'b')
             comptes[cle] = comptes.get(cle, 0) + 1
@@ -1682,6 +1748,8 @@ def make_builtins(env, interp=None):
         'regle_voix': b_regle_voix,         # v11.6 : choisir la voix, sa vitesse et sa hauteur
         'voir': b_voir,                     # v11.3 : dessiner l'état (ou des résultats)
         'mesure_repetee': b_mesure_repetee, # v11.3 : répéter l'expérience n fois
+        'graine': b_graine,                 # v11.7 : un hasard reproductible, identique sur les deux moteurs
+        'exporte_qasm': b_exporte_qasm,     # v11.7 : le circuit au format OpenQASM 3
         # --- nouveautés v7.0 : le mode interface ---
         'titre': b_titre,                   # grand titre de l'application
         'etiquette': b_etiquette,           # texte affiché (renvoie son id)
