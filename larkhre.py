@@ -1492,7 +1492,7 @@ def make_builtins(env, interp=None):
             if op[0] == 'si':
                 if version == 2:
                     raise LazError("exporte_qasm(2) : les portes conditionnelles (porte_x_si, porte_z_si) ne s'exportent qu'en OpenQASM 3 : utilise exporte_qasm()", line)
-                corps.append(f'if (c[{op[2]}] == 1) {{ {op[1]} q[{op[3]}]; }}')
+                corps.append(f'if (c[{op[2]}]) {{ {op[1]} q[{op[3]}]; }}')   # forme acceptée par IBM Quantum Composer
                 continue
             if mesure_vue:
                 porte_apres_mesure = True

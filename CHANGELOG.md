@@ -6,7 +6,7 @@
 - **Portes conditionnelles** : `porte_x_si(mesure, cible)` et `porte_z_si(mesure, cible)` appliquent la
   porte sur la cible si la mesure du premier qubit a donné 1. Il faut avoir mesuré ce qubit avant.
 - **`exporte_qasm()`** exporte ces nouveautés : `y`, `s`, `t`, `rx`, `ry`, `rz`, et les conditions sous la
-  forme `if (c[0] == 1) { x q[2]; }`. Les conditions ne s'exportent qu'en OpenQASM 3 : `exporte_qasm(2)`
+  forme `if (c[0]) { x q[2]; }`, celle qu'accepte IBM Quantum Composer. Les conditions ne s'exportent qu'en OpenQASM 3 : `exporte_qasm(2)`
   le dit clairement.
 - Nouvel exemple **« La téléportation quantique »** dans le playground et dans `exemples/teleportation.laz`.
 - **`LARKHRE_POUR_IA.md`** décrit tout le mode quantique (les 19 fonctions), et la copie livrée avec le
