@@ -1384,20 +1384,31 @@ def make_builtins(env, interp=None):
     # Le texte renvoyé décrit les portes appliquées depuis le dernier qubits(n),
     # dans le format que lisent les vrais ordinateurs quantiques.
     def b_exporte_qasm(args, line):
+        # exporte_qasm() : OpenQASM 3. exporte_qasm(2) : OpenQASM 2.0, le format de l'éditeur IBM Quantum Composer.
+        if len(args) > 1:
+            raise LazError('exporte_qasm() prend au plus 1 argument : la version, 2 ou 3', line)
+        version = 3
         if args:
-            raise LazError("exporte_qasm() ne prend pas d'argument", line)
+            version = check_number(args[0], line, 'exporte_qasm()')
+            if version not in (2, 3):
+                raise LazError('exporte_qasm() : la version est 2 ou 3, par exemple exporte_qasm(2)', line)
         _quantique_requis(line)
         n = etat_q['n']
-        lignes = ['OPENQASM 3.0;', 'include "stdgates.inc";',
-                  '// Circuit écrit en Larkhré (larkhre.github.io)',
-                  f'qubit[{n}] q;', f'bit[{n}] c;']
+        if version == 2:
+            lignes = ['OPENQASM 2.0;', 'include "qelib1.inc";',
+                      '// Circuit Larkhre (larkhre.github.io)',
+                      f'qreg q[{n}];', f'creg c[{n}];']
+        else:
+            lignes = ['OPENQASM 3.0;', 'include "stdgates.inc";',
+                      '// Circuit écrit en Larkhré (larkhre.github.io)',
+                      f'qubit[{n}] q;', f'bit[{n}] c;']
         mesure_vue = False
         porte_apres_mesure = False
         corps = []
         for op in etat_q['journal']:
             if op[0] == 'mesure':
                 mesure_vue = True
-                corps.append(f'c[{op[1]}] = measure q[{op[1]}];')
+                corps.append(f'measure q[{op[1]}] -> c[{op[1]}];' if version == 2 else f'c[{op[1]}] = measure q[{op[1]}];')
                 continue
             if mesure_vue:
                 porte_apres_mesure = True
@@ -1405,11 +1416,13 @@ def make_builtins(env, interp=None):
                 corps.append(f'cx q[{op[1]}], q[{op[2]}];')
             else:
                 corps.append(f'{op[0]} q[{op[1]}];')
-        if porte_apres_mesure:
+        if porte_apres_mesure and version == 2:
+            lignes.append("// Attention : des portes suivent une mesure. Une condition sur son resultat (kan mesure(...)) n'est pas exportee.")
+        elif porte_apres_mesure:
             lignes.append("// Attention : des portes suivent une mesure. Si elles dépendaient de son résultat (kan mesure(...)), cette condition n'est pas exportée.")
         lignes.extend(corps)
         if not mesure_vue:
-            lignes.append('c = measure q;')
+            lignes.append('measure q -> c;' if version == 2 else 'c = measure q;')
         return '\n'.join(lignes)
 
     # --- v11.5 : attends(secondes), une pause ---

@@ -444,6 +444,7 @@ v11.5 : attends(1.5) — une pause
 v11.6 : voix_disponibles() regle_voix("", 0.85, 0.8)
 v11.7 : graine(42) → hasard reproductible
 exporte_qasm() → vers une vraie machine
+exporte_qasm(2) → pour IBM Composer
 v8.0 : dis("texte") → il PARLE !
 Partager → ton code en lien
 v7.0 : titre bouton champ etiquette
@@ -2228,23 +2229,30 @@ const Larkhre = (function () {
       // Le texte renvoyé décrit les portes appliquées depuis le dernier qubits(n),
       // dans le format que lisent les vrais ordinateurs quantiques.
       B('exporte_qasm', async (args, line) => {
-        if (args.length) throw new LazError("exporte_qasm() ne prend pas d'argument", line);
+        // exporte_qasm() : OpenQASM 3. exporte_qasm(2) : OpenQASM 2.0, le format de l'éditeur IBM Quantum Composer.
+        if (args.length > 1) throw new LazError('exporte_qasm() prend au plus 1 argument : la version, 2 ou 3', line);
+        let version = 3;
+        if (args.length) {
+          version = checkNumber(args[0], line, 'exporte_qasm()');
+          if (version !== 2 && version !== 3) throw new LazError('exporte_qasm() : la version est 2 ou 3, par exemple exporte_qasm(2)', line);
+        }
         qRequis(line);
         const n = etatQ.n;
-        const lignes = ['OPENQASM 3.0;', 'include "stdgates.inc";',
-          '// Circuit écrit en Larkhré (larkhre.github.io)',
-          `qubit[${n}] q;`, `bit[${n}] c;`];
+        const lignes = version === 2
+          ? ['OPENQASM 2.0;', 'include "qelib1.inc";', '// Circuit Larkhre (larkhre.github.io)', `qreg q[${n}];`, `creg c[${n}];`]
+          : ['OPENQASM 3.0;', 'include "stdgates.inc";', '// Circuit écrit en Larkhré (larkhre.github.io)', `qubit[${n}] q;`, `bit[${n}] c;`];
         let mesureVue = false, porteApresMesure = false;
         const corps = [];
         for (const op of etatQ.journal) {
-          if (op[0] === 'mesure') { mesureVue = true; corps.push(`c[${op[1]}] = measure q[${op[1]}];`); continue; }
+          if (op[0] === 'mesure') { mesureVue = true; corps.push(version === 2 ? `measure q[${op[1]}] -> c[${op[1]}];` : `c[${op[1]}] = measure q[${op[1]}];`); continue; }
           if (mesureVue) porteApresMesure = true;
           if (op[0] === 'cx') corps.push(`cx q[${op[1]}], q[${op[2]}];`);
           else corps.push(`${op[0]} q[${op[1]}];`);
         }
-        if (porteApresMesure) lignes.push("// Attention : des portes suivent une mesure. Si elles dépendaient de son résultat (kan mesure(...)), cette condition n'est pas exportée.");
+        if (porteApresMesure && version === 2) lignes.push("// Attention : des portes suivent une mesure. Une condition sur son resultat (kan mesure(...)) n'est pas exportee.");
+        else if (porteApresMesure) lignes.push("// Attention : des portes suivent une mesure. Si elles dépendaient de son résultat (kan mesure(...)), cette condition n'est pas exportée.");
         for (const l of corps) lignes.push(l);
-        if (!mesureVue) lignes.push('c = measure q;');
+        if (!mesureVue) lignes.push(version === 2 ? 'measure q -> c;' : 'c = measure q;');
         return lignes.join('\n');
       });
 

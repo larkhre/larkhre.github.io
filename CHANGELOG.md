@@ -6,12 +6,14 @@
   (`superpose` → `h`, `porte_x` → `x`, `porte_z` → `z`, `intrique` → `cx`, `mesure` → `measure`).
   Sans mesure explicite, l'export mesure tous les qubits à la fin. Si des portes suivent une mesure,
   un commentaire prévient qu'une éventuelle condition (`kan mesure(...)`) n'est pas exportée.
+  **`exporte_qasm(2)`** donne le même circuit en OpenQASM 2.0, le format qu'accepte l'éditeur
+  IBM Quantum Composer.
 - **`graine(n)`** rend le hasard reproductible : après `graine(42)`, `hasard`, `mesure` et
   `mesure_repetee` donnent les mêmes tirages à chaque exécution, et les mêmes sur les deux moteurs
   (générateur mulberry32 écrit à l'identique en Python et en JavaScript). Sans `graine`, rien ne change.
 - L'exemple « Le mode quantique » du playground gagne une quatrième partie : « Vers une vraie machine ».
 - Le README présente le mode quantique.
-- Tests : 61 programmes vérifiés sur les deux moteurs, dont les mesures quantiques grâce à `graine`.
+- Tests : 62 programmes vérifiés sur les deux moteurs, dont les mesures quantiques grâce à `graine`.
 
 ## 11.6 — La voix de Larkhré (septembre 2026)
 - **`voix_disponibles()`** renvoie la liste des voix françaises installées sur l'appareil.

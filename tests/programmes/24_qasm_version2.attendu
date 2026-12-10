@@ -1,0 +1,26 @@
+OPENQASM 2.0;
+include "qelib1.inc";
+// Circuit Larkhre (larkhre.github.io)
+qreg q[2];
+creg c[2];
+h q[0];
+cx q[0], q[1];
+measure q -> c;
+vrai
+1
+OPENQASM 2.0;
+include "qelib1.inc";
+// Circuit Larkhre (larkhre.github.io)
+qreg q[3];
+creg c[3];
+// Attention : des portes suivent une mesure. Une condition sur son resultat (kan mesure(...)) n'est pas exportee.
+x q[0];
+z q[1];
+measure q[0] -> c[0];
+h q[2];
+measure q[2] -> c[2];
+✘ Erreur Larkhré (ligne 17) : exporte_qasm() : la version est 2 ou 3, par exemple exporte_qasm(2)
+
+— Le film juste avant l'erreur :
+   ligne 12 : m = 1
+   ligne 14 : k = 1
