@@ -717,6 +717,9 @@ La superposition, l'intrication, l'interférence : tout y est, en français.
 `mesure_repetee(1000)` refait l'expérience mille fois sans détruire l'état,
 et `voir(mesure_repetee(1000))` affiche les comptes.
 
+**La chance d'un seul qubit** *(v11.8.1)* : `proba(0)` donne la probabilité
+que le qubit 0 vaille 1, entre 0 et 1. Après `superpose(0)`, `proba(0)` vaut 0.5.
+
 **Un hasard reproductible** *(v11.7)* : `graine(42)` en première ligne, et
 `hasard`, `mesure` et `mesure_repetee` donnent les mêmes tirages à chaque
 exécution. Pratique pour une démonstration ou un exercice corrigé.

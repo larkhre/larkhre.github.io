@@ -1,5 +1,15 @@
 # Historique des versions
 
+## 11.8.1 — La documentation relue par un agent IA (décembre 2026)
+- **`proba(q)`** renvoie la probabilité que le qubit `q` vaille 1 (entre 0 et 1, arrondie à 4 décimales).
+- **`LARKHRE_POUR_IA.md`** complété après un essai réel : un agent IA n'ayant lu que ce fichier a écrit
+  trois programmes quantiques justes du premier coup, et a signalé ce qu'il avait dû deviner. Le document
+  précise maintenant la convention des rotations, l'état après une mesure, la place de `graine`,
+  l'erreur de `exporte_qasm(2)` avec des portes conditionnelles et la liste fermée des portes, et il
+  gagne un exemple quantique complet.
+- Le chapitre quantique du guide présente `proba(q)`.
+- Tests : 66 programmes vérifiés sur les deux moteurs.
+
 ## 11.8 — La téléportation quantique (décembre 2026)
 - **Nouvelles portes** : `porte_y(q)`, `porte_s(q)`, `porte_t(q)`, et les rotations
   `rotation_x(q, degres)`, `rotation_y(q, degres)`, `rotation_z(q, degres)`. L'angle se donne en degrés.

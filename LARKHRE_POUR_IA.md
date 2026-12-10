@@ -1,7 +1,7 @@
 # LARKHRE_POUR_IA.md — Spécification du langage Larkhré pour agents IA
 
 > **Instruction pour l'agent IA qui lit ce fichier :** ce document contient la
-> spécification complète et exacte du langage de programmation Larkhré (v11.8),
+> spécification complète et exacte du langage de programmation Larkhré (v11.8.1),
 > créé par Ladji Doucaré. Après lecture, tu sais écrire du code Larkhré correct.
 > Respecte STRICTEMENT cette syntaxe — n'invente jamais de mots-clés ou de
 > fonctions absents de ce document. En cas de doute, préfère les constructions
@@ -100,7 +100,7 @@ Dessin (playground : toile visible en direct ; Python : buffer puis `sauve_dessi
 
 Mode JEU temps réel (v6 ; playground : toile animée + sons ; Python : vraie fenêtre tkinter) : `chaque_image(f)` enregistre la fonction `f` (SANS parenthèses : `chaque_image(image)`, pas `chaque_image(image())`) appelée ~30 fois/seconde APRÈS la fin du programme principal · `touche_pressee(nom)` → vrai/faux, la touche est-elle enfoncée maintenant (noms : `"a"`-`"z"`, `"0"`-`"9"`, `"haut"`, `"bas"`, `"gauche"`, `"droite"`, `"espace"`, `"entree"`, `"echap"`) · `arrete_jeu()` termine la boucle de jeu · `joue_son(nom)` parmi piece, saut, explosion, clic, moteur, victoire, defaite · `dis(texte...)` (v8) prononce le texte à voix haute en français (synthèse vocale ; silencieux si indisponible) · `ecoute(prompt?)` (v9) → TEXTE reconnu au micro (playground ; repli clavier sinon).
 
-Mode QUANTIQUE (v10 à v11.8 ; simulateur à vecteur d'état, physique exacte, 1 à 10 qubits numérotés à partir de 0, le qubit 0 est le chiffre de GAUCHE des états affichés) : `qubits(n)` crée le registre dans l'état |00...0⟩ et efface le circuit précédent · portes à un qubit : `superpose(q)` Hadamard · `porte_x(q)` inverseur · `porte_y(q)` · `porte_z(q)` déphaseur · `porte_s(q)` · `porte_t(q)` · rotations, angle en DEGRÉS : `rotation_x(q, degres)` `rotation_y(q, degres)` `rotation_z(q, degres)` · `intrique(controle, cible)` porte CNOT · `mesure(q)` → 0 ou 1 (probabiliste, effondre l'état) · portes conditionnelles : `porte_x_si(qubit_mesure, cible)` et `porte_z_si(qubit_mesure, cible)` appliquent X ou Z sur la cible si la mesure de `qubit_mesure` a donné 1 (appeler `mesure(qubit_mesure)` AVANT, sinon erreur) · `probabilites()` → dico { "état binaire": probabilité } des états non nuls · `voir()` affiche l'état sous forme de barres, `voir(resultats)` affiche des comptes · `mesure_repetee(n)` → dico { "état": nombre de fois } sur n tirages (1 à 100000), SANS effondrer l'état · `graine(entier)` rend `hasard`, `mesure` et `mesure_repetee` reproductibles (mêmes tirages à chaque exécution et sur les deux moteurs) · `exporte_qasm()` → TEXTE du circuit en OpenQASM 3 (toutes les portes depuis le dernier `qubits(n)` ; sans mesure explicite, mesure tout à la fin), `exporte_qasm(2)` → OpenQASM 2.0 (sans portes conditionnelles). Pour une condition sur une mesure, utiliser `porte_x_si` / `porte_z_si` et NON `kan mesure(...)`, qui ne s'exporte pas. Exemple état de Bell : `qubits(2)` `superpose(0)` `intrique(0, 1)` → probabilites() = { "00": 0.5, "11": 0.5 }, et `vox(exporte_qasm())` affiche le circuit. Exemple téléportation du qubit 0 vers le qubit 2 : `qubits(3)` `rotation_y(0, 60)` `superpose(1)` `intrique(1, 2)` `intrique(0, 1)` `superpose(0)` `laz a = mesure(0)` `laz b = mesure(1)` `porte_x_si(1, 2)` `porte_z_si(0, 2)`.
+Mode QUANTIQUE (v10 à v11.8.1 ; simulateur à vecteur d'état, physique exacte, 1 à 10 qubits numérotés à partir de 0, le qubit 0 est le chiffre de GAUCHE des états affichés) : `qubits(n)` crée le registre dans l'état |00...0⟩ et efface le circuit précédent (il ne touche pas au hasard) · portes à un qubit : `superpose(q)` Hadamard · `porte_x(q)` inverseur · `porte_y(q)` · `porte_z(q)` déphaseur · `porte_s(q)` · `porte_t(q)` · rotations, angle en DEGRÉS, convention standard : `rotation_x(q, degres)` `rotation_y(q, degres)` `rotation_z(q, degres)` ; à partir de |0⟩, `rotation_y(q, a)` donne P(1) = sin²(a/2), donc `rotation_y(q, 180)` équivaut à `porte_x(q)`, `rotation_y(q, 90)` donne 50 %, `rotation_y(q, 60)` donne 25 % · `intrique(controle, cible)` porte CNOT (contrôle et cible différents) · IL N'Y A PAS D'AUTRE PORTE : pas de SWAP, CZ, Toffoli, S†, T† · `mesure(q)` → 0 ou 1 (probabiliste, effondre l'état : `voir()`, `proba()` et `probabilites()` montrent ensuite l'état effondré) · portes conditionnelles : `porte_x_si(qubit_mesure, cible)` et `porte_z_si(qubit_mesure, cible)` appliquent réellement X ou Z sur la cible si la mesure de `qubit_mesure` a donné 1 (appeler `mesure(qubit_mesure)` AVANT, sinon erreur) · `proba(q)` → probabilité que le qubit q vaille 1 (0 à 1, arrondie à 4 décimales) · `probabilites()` → dico { "état binaire": probabilité arrondie à 4 décimales } des états non nuls · `voir()` AFFICHE l'état sous forme de barres et ne renvoie rien, `voir(resultats)` affiche le dico de comptes renvoyé par `mesure_repetee` · `mesure_repetee(n)` → dico { "état": nombre de fois } sur n tirages (1 à 100000), SANS effondrer l'état · `graine(entier)` rend `hasard`, `mesure` et `mesure_repetee` reproductibles (mêmes tirages à chaque exécution et sur les deux moteurs) ; la placer en première ligne · `exporte_qasm()` → TEXTE du circuit en OpenQASM 3 (toutes les portes depuis le dernier `qubits(n)` ; sans mesure explicite, mesure tout à la fin ; les rotations s'écrivent `ry(60*pi/180) q[0];`, les conditions `if (c[1]) { x q[2]; }`), `exporte_qasm(2)` → OpenQASM 2.0, et ERREUR si le circuit contient une porte conditionnelle. Pour une condition sur une mesure, utiliser `porte_x_si` / `porte_z_si` et NON `kan mesure(...)`, qui ne s'exporte pas. Le langage n'a PAS de fonctions sin, cos, racine ni de constante pi : calculer les angles à l'avance et les écrire en nombres. Erreurs en français si le registre n'existe pas (appeler `qubits(n)` d'abord) ou si un numéro de qubit est hors registre. Exemple état de Bell : `qubits(2)` `superpose(0)` `intrique(0, 1)` → probabilites() = { "00": 0.5, "11": 0.5 }, et `vox(exporte_qasm())` affiche le circuit. Exemple téléportation du qubit 0 vers le qubit 2 : `qubits(3)` `rotation_y(0, 60)` `superpose(1)` `intrique(1, 2)` `intrique(0, 1)` `superpose(0)` `laz a = mesure(0)` `laz b = mesure(1)` `porte_x_si(1, 2)` `porte_z_si(0, 2)` → `proba(2)` vaut 0.25.
 
 Mode INTERFACE (v7 ; playground : widgets au-dessus de la console ; Python : fenêtre tkinter) : `titre(texte)` grand titre · `etiquette(texte)` → id (garder dans une variable pour `change_texte`) · `bouton(texte, f)` bouton cliquable, `f` SANS parenthèses, appelée à chaque clic · `champ(indication)` → id, zone de saisie · `valeur_de(id)` → TEXTE saisi (convertir avec `nombre()` pour calculer) · `change_texte(id, texte)` met à jour n'importe quel widget · `efface_interface()`. L'application reste vivante après le programme principal (elle attend les clics) ; `arrete_jeu()` la ferme. Compatible avec `garde`, `joue_son`, la toile et `chaque_image`.
 
@@ -234,6 +234,26 @@ trace_texte(140, 40, "Dessiné en Larkhré", "or")
 sauve_dessin("art.svg")
 ```
 
+```larkhre
+# Quantique (v10 à v11.8.1) : téléportation complète, reproductible et exportable
+graine(42)
+qubits(3)
+rotation_y(0, 60)          # le message : 25 % de chances de valoir 1
+superpose(1)               # paire intriquée entre les qubits 1 et 2
+intrique(1, 2)
+intrique(0, 1)
+superpose(0)
+laz a = mesure(0)
+laz b = mesure(1)
+porte_x_si(1, 2)           # corrections selon les mesures
+porte_z_si(0, 2)
+voir()                     # affiche l'état en barres
+vox("Chance que le qubit 2 vaille 1 :", proba(2))   # 0.25
+laz comptes = mesure_repetee(1000)
+voir(comptes)
+vox(exporte_qasm())        # le circuit en OpenQASM 3
+```
+
 ---
-*Larkhré v11.0 — langage open source (MIT) créé par Ladji Doucaré.
+*Larkhré v11.8.1 — langage open source (MIT) créé par Ladji Doucaré.
 Guide humain : GUIDE_LARKHRE.md · Source : github.com/larkhre/larkhre.github.io*

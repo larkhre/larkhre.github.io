@@ -1,0 +1,32 @@
+0 0
+0.5 0
+0.5
+0.25
+1
+État quantique (3 qubits) :
+|010⟩ ████████░░ 75 %
+|011⟩ ██░░░░░░░░ 25 %
+Chance que le qubit 2 vaille 1 : 0.25
+Résultats de 1000 mesures :
+|010⟩ ████████░░ 756 (75.6 %)
+|011⟩ ██░░░░░░░░ 244 (24.4 %)
+OPENQASM 3.0;
+include "stdgates.inc";
+// Circuit écrit en Larkhré (larkhre.github.io)
+qubit[3] q;
+bit[3] c;
+ry(60*pi/180) q[0];
+h q[1];
+cx q[1], q[2];
+cx q[0], q[1];
+h q[0];
+c[0] = measure q[0];
+c[1] = measure q[1];
+if (c[1]) { x q[2]; }
+if (c[0]) { z q[2]; }
+✘ Erreur Larkhré (ligne 30) : proba() : le qubit 7 n'existe pas (registre de 3 qubits, numérotés de 0 à 2)
+
+— Le film juste avant l'erreur :
+   ligne 21 : a = 0
+   ligne 22 : b = 1
+   ligne 27 : comptes = {"010": 756, "011": 244}

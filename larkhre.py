@@ -1511,6 +1511,14 @@ def make_builtins(env, interp=None):
             lignes.append('measure q -> c;' if version == 2 else 'c = measure q;')
         return '\n'.join(lignes)
 
+    # --- v11.8.1 : proba(q), la probabilité qu'un qubit vaille 1 ---
+    def b_proba(args, line):
+        _need(args, 1, 'proba', line)
+        _quantique_requis(line)
+        q = _verifie_qubit(args[0], line, 'proba()')
+        p1 = sum(abs(a) ** 2 for i, a in enumerate(etat_q['amp']) if _bit(i, q) == 1)
+        return round(p1, 4)
+
     # --- v11.5 : attends(secondes), une pause ---
     def b_attends(args, line):
         _need(args, 1, 'attends', line)
@@ -1857,6 +1865,7 @@ def make_builtins(env, interp=None):
         'rotation_z': b_rotation_z,         # v11.8 : rotation autour de Z, angle en degrés
         'porte_x_si': b_porte_x_si,         # v11.8 : X sur la cible si le qubit mesuré vaut 1
         'porte_z_si': b_porte_z_si,         # v11.8 : Z sur la cible si le qubit mesuré vaut 1
+        'proba': b_proba,                   # v11.8.1 : probabilité qu'un qubit vaille 1
         # --- nouveautés v7.0 : le mode interface ---
         'titre': b_titre,                   # grand titre de l'application
         'etiquette': b_etiquette,           # texte affiché (renvoie son id)

@@ -268,7 +268,7 @@
 <header>
   <h1 class="logo"><a href="../">Larkhré</a></h1>
   <div class="tagline"><em>Mossi sef raanné</em> : la langue de la machine, en soninké</div>
-  <div class="version">v11.8</div>
+  <div class="version">v11.8.1</div>
 </header>
 
 <div class="toolbar">
@@ -450,6 +450,7 @@ v11.8 : porte_y porte_s porte_t
 rotation_x(q, 90) rotation_y rotation_z
 porte_x_si(mesuré, cible) porte_z_si
 → la TÉLÉPORTATION quantique !
+v11.8.1 : proba(q) → chance que q vaille 1
 v8.0 : dis("texte") → il PARLE !
 Partager → ton code en lien
 v7.0 : titre bouton champ etiquette
@@ -461,7 +462,7 @@ efface_interface() → des APPLIS !
 </details>
 
 <footer>
-  <b>Larkhré v11.8</b> — créé par Ladji · Un langage libre et gratuit, pour tout le monde · <a href="../livre.html" data-goatcounter-click="playground-vers-livre">Le livre</a> · <a href="https://github.com/larkhre/larkhre.github.io">GitHub</a> · pip install larkhre · Photo : E. Diop, Unsplash
+  <b>Larkhré v11.8.1</b> — créé par Ladji · Un langage libre et gratuit, pour tout le monde · <a href="../livre.html" data-goatcounter-click="playground-vers-livre">Le livre</a> · <a href="https://github.com/larkhre/larkhre.github.io">GitHub</a> · pip install larkhre · Photo : E. Diop, Unsplash
 </footer>
 
 <script>
@@ -2248,6 +2249,17 @@ const Larkhre = (function () {
         }
         return resultat;
       });
+      // --- v11.8.1 : proba(q), la probabilité qu'un qubit vaille 1 ---
+      B('proba', async (args, line) => {
+        self.need(args, 1, 'proba', line);
+        qRequis(line);
+        const q = qVerifie(args[0], line, 'proba()');
+        let p1 = 0;
+        for (let i = 0; i < etatQ.amp.length; i++) {
+          if (qBit(i, q) === 1) p1 += etatQ.amp[i][0] ** 2 + etatQ.amp[i][1] ** 2;
+        }
+        return Math.round(p1 * 10000) / 10000;
+      });
       B('probabilites', async (args, line) => {
         qRequis(line);
         const d = new Map();
@@ -2883,7 +2895,7 @@ const Larkhre = (function () {
     }
   }
 
-  return { run, toText, LazError, version: '11.8' };
+  return { run, toText, LazError, version: '11.8.1' };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Larkhre;
