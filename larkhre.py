@@ -1271,7 +1271,7 @@ def make_builtins(env, interp=None):
     # --- nouveautés v10.0 : Larkhré QUANTIQUE ! ---
     # Un vrai simulateur quantique pédagogique : vecteur d'état complet,
     # portes H/X/Z/CNOT, mesure avec effondrement. Jusqu'à 10 qubits.
-    etat_q = {'n': 0, 'amp': [], 'journal': []}   # journal : les portes appliquées, pour exporte_qasm()
+    etat_q = {'n': 0, 'amp': [], 'journal': [], 'bits': {}}   # journal : les portes appliquées ; bits : les résultats de mesure
 
     def _quantique_requis(line):
         if etat_q['n'] == 0:
@@ -1296,6 +1296,7 @@ def make_builtins(env, interp=None):
         etat_q['amp'] = [0j] * (2 ** n)
         etat_q['amp'][0] = 1 + 0j
         etat_q['journal'] = []
+        etat_q['bits'] = {}
         return None
 
     def _porte_1q(q, m00, m01, m10, m11):
@@ -1333,6 +1334,83 @@ def make_builtins(env, interp=None):
         etat_q['journal'].append(('z', q))
         return None
 
+    # --- v11.8 : les portes Y, S, T et les rotations (angle en degrés) ---
+    def b_porte_y(args, line):
+        _need(args, 1, 'porte_y', line)
+        _quantique_requis(line)
+        q = _verifie_qubit(args[0], line, 'porte_y()')
+        _porte_1q(q, 0, -1j, 1j, 0)
+        etat_q['journal'].append(('y', q))
+        return None
+
+    def b_porte_s(args, line):
+        _need(args, 1, 'porte_s', line)
+        _quantique_requis(line)
+        q = _verifie_qubit(args[0], line, 'porte_s()')
+        _porte_1q(q, 1, 0, 0, 1j)
+        etat_q['journal'].append(('s', q))
+        return None
+
+    def b_porte_t(args, line):
+        _need(args, 1, 'porte_t', line)
+        _quantique_requis(line)
+        q = _verifie_qubit(args[0], line, 'porte_t()')
+        r = 1 / (2 ** 0.5)
+        _porte_1q(q, 1, 0, 0, complex(r, r))
+        etat_q['journal'].append(('t', q))
+        return None
+
+    def _rotation(args, line, nom, axe):
+        _need(args, 2, nom, line)
+        _quantique_requis(line)
+        q = _verifie_qubit(args[0], line, nom + '()')
+        degres = check_number(args[1], line, nom + '()')
+        if isinstance(degres, float) and not math.isfinite(degres):
+            raise LazError(f"{nom}() : l'angle est un nombre de degrés, par exemple {nom}(0, 90)", line)
+        demi = degres * math.pi / 360
+        c, s = math.cos(demi), math.sin(demi)
+        if axe == 'x':
+            _porte_1q(q, c, complex(0, -s), complex(0, -s), c)
+        elif axe == 'y':
+            _porte_1q(q, c, -s, s, c)
+        else:
+            _porte_1q(q, complex(c, -s), 0, 0, complex(c, s))
+        etat_q['journal'].append(('r' + axe, q, degres))
+        return None
+
+    def b_rotation_x(args, line):
+        return _rotation(args, line, 'rotation_x', 'x')
+
+    def b_rotation_y(args, line):
+        return _rotation(args, line, 'rotation_y', 'y')
+
+    def b_rotation_z(args, line):
+        return _rotation(args, line, 'rotation_z', 'z')
+
+    # --- v11.8 : les portes conditionnelles (si la mesure d'un qubit a donné 1) ---
+    def _porte_si(args, line, nom, porte):
+        _need(args, 2, nom, line)
+        _quantique_requis(line)
+        m = _verifie_qubit(args[0], line, nom + '()')
+        t = _verifie_qubit(args[1], line, nom + '()')
+        if m == t:
+            raise LazError(f"{nom}() : le qubit mesuré et la cible doivent être différents", line)
+        if m not in etat_q['bits']:
+            raise LazError(f"{nom}() : mesure d'abord le qubit {m} avec mesure({m})", line)
+        if etat_q['bits'][m] == 1:
+            if porte == 'x':
+                _porte_1q(t, 0, 1, 1, 0)
+            else:
+                _porte_1q(t, 1, 0, 0, -1)
+        etat_q['journal'].append(('si', porte, m, t))
+        return None
+
+    def b_porte_x_si(args, line):
+        return _porte_si(args, line, 'porte_x_si', 'x')
+
+    def b_porte_z_si(args, line):
+        return _porte_si(args, line, 'porte_z_si', 'z')
+
     def b_intrique(args, line):
         _need(args, 2, 'intrique', line)
         _quantique_requis(line)
@@ -1357,6 +1435,7 @@ def make_builtins(env, interp=None):
         p1 = sum(abs(a) ** 2 for i, a in enumerate(amp) if _bit(i, q) == 1)
         resultat = 1 if _alea() < p1 else 0
         etat_q['journal'].append(('mesure', q))
+        etat_q['bits'][q] = resultat
         norme = 0.0
         for i in range(len(amp)):
             if _bit(i, q) != resultat:
@@ -1410,10 +1489,17 @@ def make_builtins(env, interp=None):
                 mesure_vue = True
                 corps.append(f'measure q[{op[1]}] -> c[{op[1]}];' if version == 2 else f'c[{op[1]}] = measure q[{op[1]}];')
                 continue
+            if op[0] == 'si':
+                if version == 2:
+                    raise LazError("exporte_qasm(2) : les portes conditionnelles (porte_x_si, porte_z_si) ne s'exportent qu'en OpenQASM 3 : utilise exporte_qasm()", line)
+                corps.append(f'if (c[{op[2]}] == 1) {{ {op[1]} q[{op[3]}]; }}')
+                continue
             if mesure_vue:
                 porte_apres_mesure = True
             if op[0] == 'cx':
                 corps.append(f'cx q[{op[1]}], q[{op[2]}];')
+            elif op[0] in ('rx', 'ry', 'rz'):
+                corps.append(f'{op[0]}({to_text(op[2])}*pi/180) q[{op[1]}];')
             else:
                 corps.append(f'{op[0]} q[{op[1]}];')
         if porte_apres_mesure and version == 2:
@@ -1763,6 +1849,14 @@ def make_builtins(env, interp=None):
         'mesure_repetee': b_mesure_repetee, # v11.3 : répéter l'expérience n fois
         'graine': b_graine,                 # v11.7 : un hasard reproductible, identique sur les deux moteurs
         'exporte_qasm': b_exporte_qasm,     # v11.7 : le circuit au format OpenQASM 3
+        'porte_y': b_porte_y,               # v11.8 : porte Y
+        'porte_s': b_porte_s,               # v11.8 : porte S (quart de tour de phase)
+        'porte_t': b_porte_t,               # v11.8 : porte T (huitième de tour de phase)
+        'rotation_x': b_rotation_x,         # v11.8 : rotation autour de X, angle en degrés
+        'rotation_y': b_rotation_y,         # v11.8 : rotation autour de Y, angle en degrés
+        'rotation_z': b_rotation_z,         # v11.8 : rotation autour de Z, angle en degrés
+        'porte_x_si': b_porte_x_si,         # v11.8 : X sur la cible si le qubit mesuré vaut 1
+        'porte_z_si': b_porte_z_si,         # v11.8 : Z sur la cible si le qubit mesuré vaut 1
         # --- nouveautés v7.0 : le mode interface ---
         'titre': b_titre,                   # grand titre de l'application
         'etiquette': b_etiquette,           # texte affiché (renvoie son id)

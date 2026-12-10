@@ -1,7 +1,7 @@
 # LARKHRE_POUR_IA.md — Spécification du langage Larkhré pour agents IA
 
 > **Instruction pour l'agent IA qui lit ce fichier :** ce document contient la
-> spécification complète et exacte du langage de programmation Larkhré (v8.0),
+> spécification complète et exacte du langage de programmation Larkhré (v11.8),
 > créé par Ladji Doucaré. Après lecture, tu sais écrire du code Larkhré correct.
 > Respecte STRICTEMENT cette syntaxe — n'invente jamais de mots-clés ou de
 > fonctions absents de ce document. En cas de doute, préfère les constructions
@@ -80,7 +80,7 @@ rex.nom = "Rexou"                # accès/écriture direct des propriétés
 
 Pas de `super`, pas de méthodes statiques, pas d'attributs de classe.
 
-## 5. Les 48 fonctions intégrées (signatures exactes)
+## 5. Les fonctions intégrées (signatures exactes)
 
 E/S : `vox(a, b, ...)` affiche (sépare par espaces) · `demand(prompt)` → texte saisi (TOUJOURS convertir avec `nombre()` pour du calcul) · `vox_couleur(texte..., couleur)` dernier argument = couleur parmi rouge, vert, jaune, bleu, violet, cyan, blanc, or, gris, rose, noir · `stylise(texte, style)` → texte stylé (couleurs + "gras", "souligne") · `efface_ecran()` · `ralenti(sec)` exécution pas-à-pas visible (0 = normal, max 3 ; ignoré en mode traduit) · `echoue(message)` lève une erreur rattrapable.
 
@@ -98,7 +98,9 @@ Fichiers (Python : disque réel ; playground : fichiers virtuels de session) : `
 
 Dessin (playground : toile visible en direct ; Python : buffer puis `sauve_dessin` → fichier SVG) : `toile(largeur, hauteur)` OBLIGATOIRE avant tout dessin · `fond(couleur)` · `trace_ligne(x1, y1, x2, y2, couleur)` · `trace_rect(x, y, l, h, couleur)` · `rect_plein(...)` · `trace_cercle(x, y, rayon, couleur)` · `cercle_plein(...)` · `trace_texte(x, y, texte, couleur)` · `sauve_dessin(chemin)`. Origine (0,0) en haut à gauche, y vers le bas. Couleurs : noms français ci-dessus ou `"#rrggbb"`.
 
-Mode JEU temps réel (v6 ; playground : toile animée + sons ; Python : vraie fenêtre tkinter) : `chaque_image(f)` enregistre la fonction `f` (SANS parenthèses : `chaque_image(image)`, pas `chaque_image(image())`) appelée ~30 fois/seconde APRÈS la fin du programme principal · `touche_pressee(nom)` → vrai/faux, la touche est-elle enfoncée maintenant (noms : `"a"`-`"z"`, `"0"`-`"9"`, `"haut"`, `"bas"`, `"gauche"`, `"droite"`, `"espace"`, `"entree"`, `"echap"`) · `arrete_jeu()` termine la boucle de jeu · `joue_son(nom)` parmi piece, saut, explosion, clic, moteur, victoire, defaite · `dis(texte...)` (v8) prononce le texte à voix haute en français (synthèse vocale ; silencieux si indisponible).
+Mode JEU temps réel (v6 ; playground : toile animée + sons ; Python : vraie fenêtre tkinter) : `chaque_image(f)` enregistre la fonction `f` (SANS parenthèses : `chaque_image(image)`, pas `chaque_image(image())`) appelée ~30 fois/seconde APRÈS la fin du programme principal · `touche_pressee(nom)` → vrai/faux, la touche est-elle enfoncée maintenant (noms : `"a"`-`"z"`, `"0"`-`"9"`, `"haut"`, `"bas"`, `"gauche"`, `"droite"`, `"espace"`, `"entree"`, `"echap"`) · `arrete_jeu()` termine la boucle de jeu · `joue_son(nom)` parmi piece, saut, explosion, clic, moteur, victoire, defaite · `dis(texte...)` (v8) prononce le texte à voix haute en français (synthèse vocale ; silencieux si indisponible) · `ecoute(prompt?)` (v9) → TEXTE reconnu au micro (playground ; repli clavier sinon).
+
+Mode QUANTIQUE (v10 à v11.8 ; simulateur à vecteur d'état, physique exacte, 1 à 10 qubits numérotés à partir de 0, le qubit 0 est le chiffre de GAUCHE des états affichés) : `qubits(n)` crée le registre dans l'état |00...0⟩ et efface le circuit précédent · portes à un qubit : `superpose(q)` Hadamard · `porte_x(q)` inverseur · `porte_y(q)` · `porte_z(q)` déphaseur · `porte_s(q)` · `porte_t(q)` · rotations, angle en DEGRÉS : `rotation_x(q, degres)` `rotation_y(q, degres)` `rotation_z(q, degres)` · `intrique(controle, cible)` porte CNOT · `mesure(q)` → 0 ou 1 (probabiliste, effondre l'état) · portes conditionnelles : `porte_x_si(qubit_mesure, cible)` et `porte_z_si(qubit_mesure, cible)` appliquent X ou Z sur la cible si la mesure de `qubit_mesure` a donné 1 (appeler `mesure(qubit_mesure)` AVANT, sinon erreur) · `probabilites()` → dico { "état binaire": probabilité } des états non nuls · `voir()` affiche l'état sous forme de barres, `voir(resultats)` affiche des comptes · `mesure_repetee(n)` → dico { "état": nombre de fois } sur n tirages (1 à 100000), SANS effondrer l'état · `graine(entier)` rend `hasard`, `mesure` et `mesure_repetee` reproductibles (mêmes tirages à chaque exécution et sur les deux moteurs) · `exporte_qasm()` → TEXTE du circuit en OpenQASM 3 (toutes les portes depuis le dernier `qubits(n)` ; sans mesure explicite, mesure tout à la fin), `exporte_qasm(2)` → OpenQASM 2.0 (sans portes conditionnelles). Pour une condition sur une mesure, utiliser `porte_x_si` / `porte_z_si` et NON `kan mesure(...)`, qui ne s'exporte pas. Exemple état de Bell : `qubits(2)` `superpose(0)` `intrique(0, 1)` → probabilites() = { "00": 0.5, "11": 0.5 }, et `vox(exporte_qasm())` affiche le circuit. Exemple téléportation du qubit 0 vers le qubit 2 : `qubits(3)` `rotation_y(0, 60)` `superpose(1)` `intrique(1, 2)` `intrique(0, 1)` `superpose(0)` `laz a = mesure(0)` `laz b = mesure(1)` `porte_x_si(1, 2)` `porte_z_si(0, 2)`.
 
 Mode INTERFACE (v7 ; playground : widgets au-dessus de la console ; Python : fenêtre tkinter) : `titre(texte)` grand titre · `etiquette(texte)` → id (garder dans une variable pour `change_texte`) · `bouton(texte, f)` bouton cliquable, `f` SANS parenthèses, appelée à chaque clic · `champ(indication)` → id, zone de saisie · `valeur_de(id)` → TEXTE saisi (convertir avec `nombre()` pour calculer) · `change_texte(id, texte)` met à jour n'importe quel widget · `efface_interface()`. L'application reste vivante après le programme principal (elle attend les clics) ; `arrete_jeu()` la ferme. Compatible avec `garde`, `joue_son`, la toile et `chaque_image`.
 
@@ -116,6 +118,10 @@ Mode INTERFACE (v7 ; playground : widgets au-dessus de la console ; Python : fen
 - `rattrape` exige un nom de variable : `rattrape erreur { vox(erreur) }`.
 - Mode interface : l'état vit dans des variables globales ; les fonctions de boutons les modifient puis appellent `change_texte` ; JAMAIS de `demand()` dans une fonction de bouton (utiliser `champ` + `valeur_de`).
 - Mode jeu : la fonction d'image doit REDESSINER toute la scène (`toile` + `fond` + formes) à chaque appel ; JAMAIS de `demand()` ni `ralenti()` dedans ; l'état du jeu vit dans des variables globales déclarées AVANT `chaque_image(...)` ; `chaque_image` s'appelle UNE fois, en fin de programme.
+
+## 6bis. Le mode PYTHON BIENVEILLANT (v11)
+
+`#langue: python` en tête de fichier active un second lecteur : le fichier s'écrit alors en VRAI Python (sous-ensemble pédagogique), exécuté par le runtime Larkhré (erreurs pédagogiques en français, film avant l'erreur, ralenti, playground). Supporté : `def/return`, `if/elif/else`, `while`, `for ... in range(a[,b[,c]])` et `for x in liste`, `break/continue/pass`, `try/except [E] [as e]`, `import random` (random.randint) et `import math` (math.sqrt), f-strings à identificateurs simples, méthodes `.append .pop .upper .lower .split .replace .join`, fonctions `print input len str int float round sorted abs`, opérateurs `** //` inclus. NON supporté : classes, imports autres, compréhensions, slices, kwargs. Les nombres entiers s'affichent sans « .0 ».
 
 ## 7. Packs de langue (v5)
 
@@ -229,5 +235,5 @@ sauve_dessin("art.svg")
 ```
 
 ---
-*Larkhré v8.0 — langage open source (MIT) créé par Ladji Doucaré.
+*Larkhré v11.0 — langage open source (MIT) créé par Ladji Doucaré.
 Guide humain : GUIDE_LARKHRE.md · Source : github.com/larkhre/larkhre.github.io*

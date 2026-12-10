@@ -268,7 +268,7 @@
 <header>
   <h1 class="logo"><a href="../">Larkhré</a></h1>
   <div class="tagline"><em>Mossi sef raanné</em> : la langue de la machine, en soninké</div>
-  <div class="version">v11.7</div>
+  <div class="version">v11.8</div>
 </header>
 
 <div class="toolbar">
@@ -309,6 +309,7 @@
     <button type="button" data-ex="francais">Le français académique</button>
     <button type="button" data-ex="parle">Larkhré parle</button>
     <button type="button" data-ex="quantique">Le mode quantique</button>
+    <button type="button" data-ex="teleportation">La téléportation quantique</button>
     <button type="button" data-ex="python">Du vrai Python, erreurs en français</button>
   </div>
 </div>
@@ -445,6 +446,10 @@ v11.6 : voix_disponibles() regle_voix("", 0.85, 0.8)
 v11.7 : graine(42) → hasard reproductible
 exporte_qasm() → vers une vraie machine
 exporte_qasm(2) → pour IBM Composer
+v11.8 : porte_y porte_s porte_t
+rotation_x(q, 90) rotation_y rotation_z
+porte_x_si(mesuré, cible) porte_z_si
+→ la TÉLÉPORTATION quantique !
 v8.0 : dis("texte") → il PARLE !
 Partager → ton code en lien
 v7.0 : titre bouton champ etiquette
@@ -456,7 +461,7 @@ efface_interface() → des APPLIS !
 </details>
 
 <footer>
-  <b>Larkhré v11.7</b> — créé par Ladji · Un langage libre et gratuit, pour tout le monde · <a href="../livre.html" data-goatcounter-click="playground-vers-livre">Le livre</a> · <a href="https://github.com/larkhre/larkhre.github.io">GitHub</a> · pip install larkhre · Photo : E. Diop, Unsplash
+  <b>Larkhré v11.8</b> — créé par Ladji · Un langage libre et gratuit, pour tout le monde · <a href="../livre.html" data-goatcounter-click="playground-vers-livre">Le livre</a> · <a href="https://github.com/larkhre/larkhre.github.io">GitHub</a> · pip install larkhre · Photo : E. Diop, Unsplash
 </footer>
 
 <script>
@@ -2068,7 +2073,7 @@ const Larkhre = (function () {
 
       // --- nouveautés v10.0 : Larkhré QUANTIQUE ---
       // Simulateur à vecteur d'état complet (nombres complexes [re, im]).
-      const etatQ = { n: 0, amp: [], journal: [] };   // journal : les portes appliquées, pour exporte_qasm()
+      const etatQ = { n: 0, amp: [], journal: [], bits: new Map() };   // journal : les portes appliquées ; bits : les résultats de mesure
       const qRequis = (line) => {
         if (etatQ.n === 0) throw new LazError('appelle d\'abord qubits(n) pour créer ton registre quantique', line);
       };
@@ -2098,6 +2103,7 @@ const Larkhre = (function () {
         etatQ.amp = Array.from({ length: 2 ** n }, () => [0, 0]);
         etatQ.amp[0] = [1, 0];
         etatQ.journal = [];
+        etatQ.bits = new Map();
         return null;
       });
       B('superpose', async (args, line) => {
@@ -2125,6 +2131,81 @@ const Larkhre = (function () {
         etatQ.journal.push(['z', q]);
         return null;
       });
+      // --- v11.8 : les portes Y, S, T et les rotations (angle en degrés) ---
+      // Portes à coefficients complexes : chaque coefficient est un couple [re, im].
+      const cMul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+      const porte1qC = (q, m00, m01, m10, m11) => {
+        const amp = etatQ.amp;
+        const pas = 2 ** (etatQ.n - 1 - q);
+        for (let i = 0; i < amp.length; i++) {
+          if (Math.floor(i / pas) % 2 === 0) {
+            const jdx = i + pas;
+            const a0 = amp[i], a1 = amp[jdx];
+            const x0 = cMul(m00, a0), x1 = cMul(m01, a1), y0 = cMul(m10, a0), y1 = cMul(m11, a1);
+            amp[i] = [x0[0] + x1[0], x0[1] + x1[1]];
+            amp[jdx] = [y0[0] + y1[0], y0[1] + y1[1]];
+          }
+        }
+      };
+      B('porte_y', async (args, line) => {
+        self.need(args, 1, 'porte_y', line);
+        qRequis(line);
+        const q = qVerifie(args[0], line, 'porte_y()');
+        porte1qC(q, [0, 0], [0, -1], [0, 1], [0, 0]);
+        etatQ.journal.push(['y', q]);
+        return null;
+      });
+      B('porte_s', async (args, line) => {
+        self.need(args, 1, 'porte_s', line);
+        qRequis(line);
+        const q = qVerifie(args[0], line, 'porte_s()');
+        porte1qC(q, [1, 0], [0, 0], [0, 0], [0, 1]);
+        etatQ.journal.push(['s', q]);
+        return null;
+      });
+      B('porte_t', async (args, line) => {
+        self.need(args, 1, 'porte_t', line);
+        qRequis(line);
+        const q = qVerifie(args[0], line, 'porte_t()');
+        const r = 1 / Math.sqrt(2);
+        porte1qC(q, [1, 0], [0, 0], [0, 0], [r, r]);
+        etatQ.journal.push(['t', q]);
+        return null;
+      });
+      const rotation = (args, line, nom, axe) => {
+        self.need(args, 2, nom, line);
+        qRequis(line);
+        const q = qVerifie(args[0], line, nom + '()');
+        const degres = checkNumber(args[1], line, nom + '()');
+        if (!Number.isFinite(degres)) throw new LazError(`${nom}() : l'angle est un nombre de degrés, par exemple ${nom}(0, 90)`, line);
+        const demi = degres * Math.PI / 360;
+        const c = Math.cos(demi), s = Math.sin(demi);
+        if (axe === 'x') porte1qC(q, [c, 0], [0, -s], [0, -s], [c, 0]);
+        else if (axe === 'y') porte1qC(q, [c, 0], [-s, 0], [s, 0], [c, 0]);
+        else porte1qC(q, [c, -s], [0, 0], [0, 0], [c, s]);
+        etatQ.journal.push(['r' + axe, q, degres]);
+        return null;
+      };
+      B('rotation_x', async (args, line) => rotation(args, line, 'rotation_x', 'x'));
+      B('rotation_y', async (args, line) => rotation(args, line, 'rotation_y', 'y'));
+      B('rotation_z', async (args, line) => rotation(args, line, 'rotation_z', 'z'));
+      // --- v11.8 : les portes conditionnelles (si la mesure d'un qubit a donné 1) ---
+      const porteSi = (args, line, nom, porte) => {
+        self.need(args, 2, nom, line);
+        qRequis(line);
+        const m = qVerifie(args[0], line, nom + '()');
+        const t = qVerifie(args[1], line, nom + '()');
+        if (m === t) throw new LazError(`${nom}() : le qubit mesuré et la cible doivent être différents`, line);
+        if (!etatQ.bits.has(m)) throw new LazError(`${nom}() : mesure d'abord le qubit ${m} avec mesure(${m})`, line);
+        if (etatQ.bits.get(m) === 1) {
+          if (porte === 'x') porte1q(t, 0, 1, 1, 0);
+          else porte1q(t, 1, 0, 0, -1);
+        }
+        etatQ.journal.push(['si', porte, m, t]);
+        return null;
+      };
+      B('porte_x_si', async (args, line) => porteSi(args, line, 'porte_x_si', 'x'));
+      B('porte_z_si', async (args, line) => porteSi(args, line, 'porte_z_si', 'z'));
       B('intrique', async (args, line) => {
         self.need(args, 2, 'intrique', line);
         qRequis(line);
@@ -2155,6 +2236,7 @@ const Larkhre = (function () {
         }
         const resultat = alea() < p1 ? 1 : 0;
         etatQ.journal.push(['mesure', q]);
+        etatQ.bits.set(q, resultat);
         let norme = 0;
         for (let i = 0; i < amp.length; i++) {
           if (qBit(i, q) !== resultat) amp[i] = [0, 0];
@@ -2245,8 +2327,14 @@ const Larkhre = (function () {
         const corps = [];
         for (const op of etatQ.journal) {
           if (op[0] === 'mesure') { mesureVue = true; corps.push(version === 2 ? `measure q[${op[1]}] -> c[${op[1]}];` : `c[${op[1]}] = measure q[${op[1]}];`); continue; }
+          if (op[0] === 'si') {
+            if (version === 2) throw new LazError("exporte_qasm(2) : les portes conditionnelles (porte_x_si, porte_z_si) ne s'exportent qu'en OpenQASM 3 : utilise exporte_qasm()", line);
+            corps.push(`if (c[${op[2]}] == 1) { ${op[1]} q[${op[3]}]; }`);
+            continue;
+          }
           if (mesureVue) porteApresMesure = true;
           if (op[0] === 'cx') corps.push(`cx q[${op[1]}], q[${op[2]}];`);
+          else if (op[0] === 'rx' || op[0] === 'ry' || op[0] === 'rz') corps.push(`${op[0]}(${toText(op[2])}*pi/180) q[${op[1]}];`);
           else corps.push(`${op[0]} q[${op[1]}];`);
         }
         if (porteApresMesure && version === 2) lignes.push("// Attention : des portes suivent une mesure. Une condition sur son resultat (kan mesure(...)) n'est pas exportee.");
@@ -2795,7 +2883,7 @@ const Larkhre = (function () {
     }
   }
 
-  return { run, toText, LazError, version: '11.7' };
+  return { run, toText, LazError, version: '11.8' };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Larkhre;
@@ -3302,6 +3390,41 @@ vox("Le circuit de l'intrication, traduit en OpenQASM : le format que lisent les
 qubits(2)
 superpose(0)
 intrique(0, 1)
+vox(exporte_qasm())
+`;
+  EX.teleportation = `# ===== La téléportation quantique =====
+# Alice transmet l'état d'un qubit à Bob sans lui envoyer le qubit.
+# Qubit 0 : le message. Qubit 1 : celui d'Alice. Qubit 2 : celui de Bob.
+
+qubits(3)
+
+vox_couleur("1. Le message", "or")
+vox("Alice prépare un qubit penché : 75 % de 0, 25 % de 1.")
+rotation_y(0, 60)
+
+vox("")
+vox_couleur("2. La paire intriquée", "or")
+vox("Alice et Bob partagent deux qubits intriqués.")
+superpose(1)
+intrique(1, 2)
+
+vox("")
+vox_couleur("3. Alice mesure ses deux qubits", "or")
+intrique(0, 1)
+superpose(0)
+laz a = mesure(0)
+laz b = mesure(1)
+vox("Alice obtient {a} et {b}, et les annonce à Bob par téléphone.")
+
+vox("")
+vox_couleur("4. Bob corrige son qubit", "or")
+porte_x_si(1, 2)
+porte_z_si(0, 2)
+voir()
+vox("Le dernier chiffre est le qubit de Bob : 75 % de 0, 25 % de 1. L'état est arrivé.")
+
+vox("")
+vox_couleur("5. Le même circuit pour une vraie machine", "or")
 vox(exporte_qasm())
 `;
   EX.python = `#langue: python

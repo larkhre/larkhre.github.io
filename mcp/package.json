@@ -1,6 +1,6 @@
 {
   "name": "larkhre-mcp",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Serveur MCP du langage Larkhré : permet à n'importe quel agent IA (Claude, etc.) d'ÉCRIRE et d'EXÉCUTER du code Larkhré pour de vrai — sortie console, dessins SVG, mémoire persistante.",
   "type": "module",
   "bin": {
@@ -14,7 +14,7 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
-    "larkhre": "^11.1.0",
+    "larkhre": "^11.8.0",
     "zod": "^3.23.0"
   },
   "keywords": ["larkhre", "mcp", "model-context-protocol", "ai", "agent", "langage", "french", "education"],

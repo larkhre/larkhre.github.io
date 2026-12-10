@@ -41,8 +41,8 @@ Sans pip : `python3 larkhre.py exemples/demo.laz`.
 - **Tes langues** : `#langue: anglais`, `#langue: francais` (académique), et des packs en bambara et en wolof.
 - **Une passerelle vers Python** : `larkhre --traduire prog.laz` produit du Python lisible.
 - **Un mode quantique** : `qubits`, `superpose`, `intrique`, `mesure`. Un simulateur pour découvrir la superposition,
-  l'intrication et l'interférence en dix lignes, et `exporte_qasm()` pour traduire ton circuit en OpenQASM 3,
-  le format que lisent les ordinateurs quantiques.
+  l'intrication, l'interférence et la téléportation en quelques lignes, et `exporte_qasm()` pour traduire ton
+  circuit en OpenQASM 3, le format que lisent les ordinateurs quantiques.
 
 ## Le langage en 30 secondes
 

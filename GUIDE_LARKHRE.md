@@ -713,6 +713,42 @@ C'est un simulateur — le même outil qu'utilisent les étudiants et les
 ingénieurs pour apprendre, avant de toucher aux vraies machines d'IBM.
 La superposition, l'intrication, l'interférence : tout y est, en français.
 
+**Voir et répéter** *(v11.3)* : `voir()` affiche l'état avec des barres,
+`mesure_repetee(1000)` refait l'expérience mille fois sans détruire l'état,
+et `voir(mesure_repetee(1000))` affiche les comptes.
+
+**Un hasard reproductible** *(v11.7)* : `graine(42)` en première ligne, et
+`hasard`, `mesure` et `mesure_repetee` donnent les mêmes tirages à chaque
+exécution. Pratique pour une démonstration ou un exercice corrigé.
+
+**Plus de portes** *(v11.8)* : `porte_y(q)`, `porte_s(q)`, `porte_t(q)`, et les
+rotations `rotation_x(q, degres)`, `rotation_y(q, degres)`,
+`rotation_z(q, degres)`. L'angle se donne en degrés : `rotation_y(0, 60)`
+donne un qubit qui vaut 0 trois fois sur quatre.
+
+**Les portes conditionnelles** *(v11.8)* : `porte_x_si(mesure, cible)` et
+`porte_z_si(mesure, cible)` agissent sur la cible seulement si la mesure du
+premier qubit a donné 1. Avec elles, on écrit la téléportation quantique :
+
+```larkhre
+qubits(3)
+rotation_y(0, 60)      # le message d'Alice, sur le qubit 0
+superpose(1)           # Alice (qubit 1) et Bob (qubit 2)
+intrique(1, 2)         # partagent une paire intriquée
+intrique(0, 1)
+superpose(0)
+laz a = mesure(0)      # Alice mesure ses deux qubits
+laz b = mesure(1)      # et annonce les résultats à Bob
+porte_x_si(1, 2)       # Bob corrige son qubit
+porte_z_si(0, 2)
+voir()                 # le qubit de Bob : 75 % de 0, 25 % de 1
+```
+
+**Vers une vraie machine** *(v11.7)* : `vox(exporte_qasm())` affiche ton
+circuit en OpenQASM 3, le format que lisent les ordinateurs quantiques. Tu
+peux le coller dans l'éditeur IBM Quantum Composer et le lancer sur un vrai
+processeur. `exporte_qasm(2)` donne l'ancien format OpenQASM 2.0.
+
 ## 31. Le PYTHON BIENVEILLANT 🐍 *(v11)*
 
 La réponse à la question « pourquoi apprendre deux langages ? » : n'en

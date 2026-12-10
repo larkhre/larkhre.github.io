@@ -1,0 +1,34 @@
+# ===== La téléportation quantique =====
+# Alice transmet l'état d'un qubit à Bob sans lui envoyer le qubit.
+# Qubit 0 : le message. Qubit 1 : celui d'Alice. Qubit 2 : celui de Bob.
+
+qubits(3)
+
+vox_couleur("1. Le message", "or")
+vox("Alice prépare un qubit penché : 75 % de 0, 25 % de 1.")
+rotation_y(0, 60)
+
+vox("")
+vox_couleur("2. La paire intriquée", "or")
+vox("Alice et Bob partagent deux qubits intriqués.")
+superpose(1)
+intrique(1, 2)
+
+vox("")
+vox_couleur("3. Alice mesure ses deux qubits", "or")
+intrique(0, 1)
+superpose(0)
+laz a = mesure(0)
+laz b = mesure(1)
+vox("Alice obtient {a} et {b}, et les annonce à Bob par téléphone.")
+
+vox("")
+vox_couleur("4. Bob corrige son qubit", "or")
+porte_x_si(1, 2)
+porte_z_si(0, 2)
+voir()
+vox("Le dernier chiffre est le qubit de Bob : 75 % de 0, 25 % de 1. L'état est arrivé.")
+
+vox("")
+vox_couleur("5. Le même circuit pour une vraie machine", "or")
+vox(exporte_qasm())

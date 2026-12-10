@@ -1,0 +1,28 @@
+["00", "01", "10", "11"] 0
+0 1
+État quantique (3 qubits) :
+|010⟩ ████████░░ 75 %
+|011⟩ ██░░░░░░░░ 25 %
+OPENQASM 3.0;
+include "stdgates.inc";
+// Circuit écrit en Larkhré (larkhre.github.io)
+qubit[3] q;
+bit[3] c;
+ry(60*pi/180) q[0];
+h q[1];
+cx q[1], q[2];
+cx q[0], q[1];
+h q[0];
+c[0] = measure q[0];
+c[1] = measure q[1];
+if (c[1] == 1) { x q[2]; }
+if (c[0] == 1) { z q[2]; }
+✘ Erreur Larkhré (ligne 37) : exporte_qasm(2) : les portes conditionnelles (porte_x_si, porte_z_si) ne s'exportent qu'en OpenQASM 3 : utilise exporte_qasm()
+
+— Le film juste avant l'erreur :
+   ligne 13 : a = 1
+   ligne 14 : b = 0
+   ligne 13 : a = 0
+   ligne 14 : b = 0
+   ligne 30 : a = 0
+   ligne 31 : b = 1

@@ -1,7 +1,7 @@
 # LARKHRE_POUR_IA.md — Spécification du langage Larkhré pour agents IA
 
 > **Instruction pour l'agent IA qui lit ce fichier :** ce document contient la
-> spécification complète et exacte du langage de programmation Larkhré (v11.0),
+> spécification complète et exacte du langage de programmation Larkhré (v11.8),
 > créé par Ladji Doucaré. Après lecture, tu sais écrire du code Larkhré correct.
 > Respecte STRICTEMENT cette syntaxe — n'invente jamais de mots-clés ou de
 > fonctions absents de ce document. En cas de doute, préfère les constructions
@@ -80,7 +80,7 @@ rex.nom = "Rexou"                # accès/écriture direct des propriétés
 
 Pas de `super`, pas de méthodes statiques, pas d'attributs de classe.
 
-## 5. Les 56 fonctions intégrées (signatures exactes)
+## 5. Les fonctions intégrées (signatures exactes)
 
 E/S : `vox(a, b, ...)` affiche (sépare par espaces) · `demand(prompt)` → texte saisi (TOUJOURS convertir avec `nombre()` pour du calcul) · `vox_couleur(texte..., couleur)` dernier argument = couleur parmi rouge, vert, jaune, bleu, violet, cyan, blanc, or, gris, rose, noir · `stylise(texte, style)` → texte stylé (couleurs + "gras", "souligne") · `efface_ecran()` · `ralenti(sec)` exécution pas-à-pas visible (0 = normal, max 3 ; ignoré en mode traduit) · `echoue(message)` lève une erreur rattrapable.
 
@@ -100,7 +100,7 @@ Dessin (playground : toile visible en direct ; Python : buffer puis `sauve_dessi
 
 Mode JEU temps réel (v6 ; playground : toile animée + sons ; Python : vraie fenêtre tkinter) : `chaque_image(f)` enregistre la fonction `f` (SANS parenthèses : `chaque_image(image)`, pas `chaque_image(image())`) appelée ~30 fois/seconde APRÈS la fin du programme principal · `touche_pressee(nom)` → vrai/faux, la touche est-elle enfoncée maintenant (noms : `"a"`-`"z"`, `"0"`-`"9"`, `"haut"`, `"bas"`, `"gauche"`, `"droite"`, `"espace"`, `"entree"`, `"echap"`) · `arrete_jeu()` termine la boucle de jeu · `joue_son(nom)` parmi piece, saut, explosion, clic, moteur, victoire, defaite · `dis(texte...)` (v8) prononce le texte à voix haute en français (synthèse vocale ; silencieux si indisponible) · `ecoute(prompt?)` (v9) → TEXTE reconnu au micro (playground ; repli clavier sinon).
 
-Mode QUANTIQUE (v10 ; simulateur à vecteur d'état, physique exacte) : `qubits(n)` crée le registre (1-10 qubits, état |00...0⟩) · `superpose(q)` porte Hadamard · `porte_x(q)` inverseur · `porte_z(q)` déphaseur · `intrique(controle, cible)` porte CNOT · `mesure(q)` → 0 ou 1 (probabiliste, effondre l'état) · `probabilites()` → dico { "état binaire": probabilité } des états non nuls. Exemple état de Bell : `qubits(2)` `superpose(0)` `intrique(0, 1)` → probabilites() = { "00": 0.5, "11": 0.5 }, et les deux mesures sont toujours corrélées.
+Mode QUANTIQUE (v10 à v11.8 ; simulateur à vecteur d'état, physique exacte, 1 à 10 qubits numérotés à partir de 0, le qubit 0 est le chiffre de GAUCHE des états affichés) : `qubits(n)` crée le registre dans l'état |00...0⟩ et efface le circuit précédent · portes à un qubit : `superpose(q)` Hadamard · `porte_x(q)` inverseur · `porte_y(q)` · `porte_z(q)` déphaseur · `porte_s(q)` · `porte_t(q)` · rotations, angle en DEGRÉS : `rotation_x(q, degres)` `rotation_y(q, degres)` `rotation_z(q, degres)` · `intrique(controle, cible)` porte CNOT · `mesure(q)` → 0 ou 1 (probabiliste, effondre l'état) · portes conditionnelles : `porte_x_si(qubit_mesure, cible)` et `porte_z_si(qubit_mesure, cible)` appliquent X ou Z sur la cible si la mesure de `qubit_mesure` a donné 1 (appeler `mesure(qubit_mesure)` AVANT, sinon erreur) · `probabilites()` → dico { "état binaire": probabilité } des états non nuls · `voir()` affiche l'état sous forme de barres, `voir(resultats)` affiche des comptes · `mesure_repetee(n)` → dico { "état": nombre de fois } sur n tirages (1 à 100000), SANS effondrer l'état · `graine(entier)` rend `hasard`, `mesure` et `mesure_repetee` reproductibles (mêmes tirages à chaque exécution et sur les deux moteurs) · `exporte_qasm()` → TEXTE du circuit en OpenQASM 3 (toutes les portes depuis le dernier `qubits(n)` ; sans mesure explicite, mesure tout à la fin), `exporte_qasm(2)` → OpenQASM 2.0 (sans portes conditionnelles). Pour une condition sur une mesure, utiliser `porte_x_si` / `porte_z_si` et NON `kan mesure(...)`, qui ne s'exporte pas. Exemple état de Bell : `qubits(2)` `superpose(0)` `intrique(0, 1)` → probabilites() = { "00": 0.5, "11": 0.5 }, et `vox(exporte_qasm())` affiche le circuit. Exemple téléportation du qubit 0 vers le qubit 2 : `qubits(3)` `rotation_y(0, 60)` `superpose(1)` `intrique(1, 2)` `intrique(0, 1)` `superpose(0)` `laz a = mesure(0)` `laz b = mesure(1)` `porte_x_si(1, 2)` `porte_z_si(0, 2)`.
 
 Mode INTERFACE (v7 ; playground : widgets au-dessus de la console ; Python : fenêtre tkinter) : `titre(texte)` grand titre · `etiquette(texte)` → id (garder dans une variable pour `change_texte`) · `bouton(texte, f)` bouton cliquable, `f` SANS parenthèses, appelée à chaque clic · `champ(indication)` → id, zone de saisie · `valeur_de(id)` → TEXTE saisi (convertir avec `nombre()` pour calculer) · `change_texte(id, texte)` met à jour n'importe quel widget · `efface_interface()`. L'application reste vivante après le programme principal (elle attend les clics) ; `arrete_jeu()` la ferme. Compatible avec `garde`, `joue_son`, la toile et `chaque_image`.
 

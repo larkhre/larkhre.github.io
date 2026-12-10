@@ -1,0 +1,42 @@
+État quantique (1 qubit) :
+|0⟩ ████████░░ 75 %
+|1⟩ ██░░░░░░░░ 25 %
+État quantique (1 qubit) :
+|0⟩ █████░░░░░ 50 %
+|1⟩ █████░░░░░ 50 %
+État quantique (1 qubit) :
+|0⟩ █████████░ 85.4 %
+|1⟩ █░░░░░░░░░ 14.6 %
+État quantique (1 qubit) :
+|1⟩ ██████████ 100 %
+État quantique (1 qubit) :
+|1⟩ ██████████ 100 %
+OPENQASM 3.0;
+include "stdgates.inc";
+// Circuit écrit en Larkhré (larkhre.github.io)
+qubit[2] q;
+bit[2] c;
+h q[0];
+rz(180*pi/180) q[0];
+h q[0];
+ry(22.5*pi/180) q[1];
+rx(-90*pi/180) q[1];
+y q[1];
+s q[0];
+t q[1];
+c = measure q;
+OPENQASM 2.0;
+include "qelib1.inc";
+// Circuit Larkhre (larkhre.github.io)
+qreg q[2];
+creg c[2];
+h q[0];
+rz(180*pi/180) q[0];
+h q[0];
+ry(22.5*pi/180) q[1];
+rx(-90*pi/180) q[1];
+y q[1];
+s q[0];
+t q[1];
+measure q -> c;
+✘ Erreur Larkhré (ligne 33) : rotation_x() demande un nombre, pas « quatre-vingt-dix »

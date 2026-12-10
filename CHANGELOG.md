@@ -1,5 +1,18 @@
 # Historique des versions
 
+## 11.8 — La téléportation quantique (décembre 2026)
+- **Nouvelles portes** : `porte_y(q)`, `porte_s(q)`, `porte_t(q)`, et les rotations
+  `rotation_x(q, degres)`, `rotation_y(q, degres)`, `rotation_z(q, degres)`. L'angle se donne en degrés.
+- **Portes conditionnelles** : `porte_x_si(mesure, cible)` et `porte_z_si(mesure, cible)` appliquent la
+  porte sur la cible si la mesure du premier qubit a donné 1. Il faut avoir mesuré ce qubit avant.
+- **`exporte_qasm()`** exporte ces nouveautés : `y`, `s`, `t`, `rx`, `ry`, `rz`, et les conditions sous la
+  forme `if (c[0] == 1) { x q[2]; }`. Les conditions ne s'exportent qu'en OpenQASM 3 : `exporte_qasm(2)`
+  le dit clairement.
+- Nouvel exemple **« La téléportation quantique »** dans le playground et dans `exemples/teleportation.laz`.
+- **`LARKHRE_POUR_IA.md`** décrit tout le mode quantique (les 19 fonctions), et la copie livrée avec le
+  serveur MCP est remise à jour : elle datait de la version 8.
+- Tests : 65 programmes vérifiés sur les deux moteurs.
+
 ## 11.7 — Le quantique sort du simulateur (décembre 2026)
 - **`exporte_qasm()`** renvoie le circuit quantique au format **OpenQASM 3**, le format que lisent
   les ordinateurs quantiques : toutes les portes appliquées depuis le dernier `qubits(n)`

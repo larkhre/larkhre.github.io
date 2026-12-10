@@ -1,0 +1,37 @@
+# v11.8 : la téléportation réussit quels que soient les résultats d'Alice
+laz vus = {}
+laz echecs = 0
+pou g dan 1..40 {
+    graine(g)
+    qubits(3)
+    superpose(0)
+    porte_z(0)
+    superpose(1)
+    intrique(1, 2)
+    intrique(0, 1)
+    superpose(0)
+    laz a = mesure(0)
+    laz b = mesure(1)
+    porte_x_si(1, 2)
+    porte_z_si(0, 2)
+    superpose(2)
+    vus[texte(a) + texte(b)] = vrai
+    kan mesure(2) != 1 { echecs = echecs + 1 }
+}
+vox(tri(cles(vus)), echecs)
+# un message penché : Bob retrouve 75 % / 25 %
+graine(2)
+qubits(3)
+rotation_y(0, 60)
+superpose(1)
+intrique(1, 2)
+intrique(0, 1)
+superpose(0)
+laz a = mesure(0)
+laz b = mesure(1)
+porte_x_si(1, 2)
+porte_z_si(0, 2)
+vox(a, b)
+voir()
+vox(exporte_qasm())
+vox(exporte_qasm(2))
