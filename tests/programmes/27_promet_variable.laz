@@ -1,0 +1,6 @@
+# un ancien programme avec une variable « promet » continue de marcher
+laz promet = 3
+promet = promet + 1
+promet += 2
+vox(promet)
+vox("promet vaut {promet}")

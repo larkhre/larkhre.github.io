@@ -1,0 +1,55 @@
+# v11.9 : promet, une promesse vérifiée
+fonk age(naissance) {
+    laz a = 2026 - naissance
+    promet a >= 0
+    rend a
+}
+vox(age(1990))
+essaie { age(3000) } rattrape err { vox(err) }
+
+# avec une explication, calculée seulement si la promesse est cassée
+fonk partage(argent, gens) {
+    promet gens > 0, "on ne partage pas entre {gens} personne"
+    rend argent / gens
+}
+vox(partage(100, 4))
+essaie { partage(100, 0) } rattrape err { vox(err) }
+
+# expressions variées : signes, listes, textes, fonctions, propriétés
+laz l = [3, -1, 2]
+laz nom = ""
+laz d = {"prix": 12.5}
+essaie { promet l[1] >= -(2 - 2) } rattrape err { vox(err) }
+essaie { promet taille(nom) > 0 et non vide } rattrape err { vox(err) }
+laz vide = vrai
+essaie { promet non vide } rattrape err { vox(err) }
+essaie { promet !vide } rattrape err { vox(err) }
+essaie { promet d["prix"] < 10.0 } rattrape err { vox(err) }
+essaie { promet (nom == "Awa") } rattrape err { vox(err) }
+essaie { promet 2 + 2 == 5 } rattrape err { vox(err) }
+essaie { promet contient([1, 2], 7), "7 est absent" } rattrape err { vox(err) }
+promet l
+promet 1 < 2 et (3 > 2 ou faux)
+
+klas Compte {
+    fonk init(moi, solde) { moi.solde = solde }
+    fonk retire(moi, somme) {
+        promet somme <= moi.solde, "pas assez d'argent"
+        moi.solde -= somme
+    }
+}
+laz c = Compte(50)
+c.retire(20)
+essaie { c.retire(100) } rattrape err { vox(err) }
+vox(c.solde)
+
+# une longue valeur est raccourcie
+laz grand = []
+pou i dan 1..50 { ajoute(grand, i) }
+essaie { promet taille(grand) < 10 } rattrape err { vox(err) }
+
+# sans rattrape, le programme s'arrête et montre le film
+laz total = 10
+total -= 25
+promet total >= 0
+vox("jamais affiché")

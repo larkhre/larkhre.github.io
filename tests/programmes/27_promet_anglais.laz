@@ -1,0 +1,3 @@
+#langue: anglais
+let x = 5
+when x > 3 { promet x < 4 }

@@ -1,0 +1,16 @@
+# ===== v11.9 : les promesses =====
+# L'erreur la plus dangereuse, c'est celle qui ne se voit pas.
+# Avec « promet », tu dis ce qui doit toujours être vrai.
+# Si c'est faux, Larkhré s'arrête et t'explique.
+
+fonk age(naissance) {
+    laz a = 2026 - naissance
+    promet a >= 0, "un âge ne peut pas être négatif"
+    rend a
+}
+
+vox("Né en 1990 :", age(1990), "ans")
+
+# Enlève la ligne « promet », relance, et regarde :
+# sans promesse, personne ne te prévient !
+vox("Né en 3000 :", age(3000), "ans")

@@ -1,5 +1,17 @@
 # Historique des versions
 
+## 11.9 — Les promesses (décembre 2026)
+- **`promet condition`** : tu écris ce qui doit toujours être vrai. Si c'est faux, le programme s'arrête et
+  l'erreur dit quoi, avec quelles valeurs et dans quel appel :
+  « promesse non tenue : a >= 0, mais a vaut -974, dans age(3000) ».
+- **`promet condition, "explication"`** ajoute ta propre phrase. Elle n'est calculée que si la promesse est cassée.
+- Une promesse non tenue se rattrape avec `essaie` / `rattrape`, comme les autres erreurs.
+- `promet` n'est un mot-clé qu'en début d'instruction : un ancien programme qui a une variable `promet` marche encore.
+- Traduit aussi par `larkhre --traduire`. Pas encore disponible dans le mode Python.
+- Nouvel exemple « Les promesses » dans le playground et dans `exemples/promesses.laz`.
+- C'est une vérification pendant l'exécution, pas une preuve : une promesse n'est contrôlée que si le programme y passe.
+- Tests : 70 programmes vérifiés sur les deux moteurs.
+
 ## 11.8.1 — La documentation relue par un agent IA (décembre 2026)
 - **`proba(q)`** renvoie la probabilité que le qubit `q` vaille 1 (entre 0 et 1, arrondie à 4 décimales).
 - **`LARKHRE_POUR_IA.md`** complété après un essai réel : un agent IA n'ayant lu que ce fichier a écrit

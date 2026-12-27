@@ -1,0 +1,24 @@
+36
+promesse non tenue : a >= 0, mais a vaut -974, dans age(3000)
+25
+promesse non tenue : on ne partage pas entre 0 personne (gens > 0, mais gens vaut 0, dans partage(100, 0))
+promesse non tenue : l[1] >= -(2 - 2), mais l vaut [3, -1, 2]
+promesse non tenue : taille(nom) > 0 et non vide, mais nom vaut ""
+promesse non tenue : non vide, mais vide vaut vrai
+promesse non tenue : !vide, mais vide vaut vrai
+promesse non tenue : d["prix"] < 10, mais d vaut {"prix": 12.5}
+promesse non tenue : (nom == "Awa"), mais nom vaut ""
+promesse non tenue : 2 + 2 == 5
+promesse non tenue : 7 est absent (contient([1, 2], 7))
+promesse non tenue : pas assez d'argent (somme <= moi.solde, mais somme vaut 100 et moi.solde vaut 30, dans retire(100))
+30
+promesse non tenue : taille(grand) < 10, mais grand vaut [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1...
+✘ Erreur Larkhré (ligne 54) : promesse non tenue : total >= 0, mais total vaut -15
+
+— Le film juste avant l'erreur :
+   ligne 21 : d = {"prix": 12.5}
+   ligne 24 : vide = vrai
+   ligne 41 : c = <objet Compte>
+   ligne 47 : grand = []
+   ligne 52 : total = 10
+   ligne 53 : total = -15

@@ -240,6 +240,7 @@ vox(tri(notes))          # liste triée
 | `pou ... dan` | `for ... in` | `for` |
 | `kase` | `break` | `break` |
 | `swiv` | `continue` | `continue` |
+| `promet` *(v11.9)* | `assert` | `assert` |
 | `vrai` / `faux` | `True` / `False` | `true` / `false` |
 | `walu` | `None` | `null` |
 | `et` / `ou` / `non` | `and` / `or` / `not` | `&&` / `\|\|` / `!` |
@@ -786,3 +787,40 @@ vrai Python — et il le connaît déjà.
 ---
 
 *Larkhré v11.0 — créé par Ladji. Même Python devient bienveillant.*
+
+---
+
+## 32. Les promesses *(v11.9)*
+
+L'erreur la plus dangereuse, c'est celle qui ne se voit pas :
+
+```larkhre
+fonk age(naissance) { rend 2026 - naissance }
+vox(age(3000))          # -974, et personne ne te prévient
+```
+
+Avec `promet`, tu écris ce qui doit **toujours** être vrai :
+
+```larkhre
+fonk age(naissance) {
+    laz a = 2026 - naissance
+    promet a >= 0
+    rend a
+}
+vox(age(3000))
+```
+
+```
+✘ Erreur Larkhré (ligne 3) : promesse non tenue : a >= 0, mais a vaut -974, dans age(3000)
+```
+
+Ajoute ta propre explication après une virgule (sans parenthèses autour) :
+
+```larkhre
+promet a >= 0, "un âge ne peut pas être négatif"
+```
+
+- Mets une promesse **au début** d'une fonction pour vérifier ce qu'on lui donne, et **avant `rend`** pour
+  vérifier ce qu'elle répond.
+- Une promesse non tenue se rattrape avec `essaie` / `rattrape`.
+- Ce n'est pas une preuve : la promesse est contrôlée quand le programme passe dessus, pas avant.

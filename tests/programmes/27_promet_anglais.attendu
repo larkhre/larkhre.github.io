@@ -1,0 +1,4 @@
+✘ Erreur Larkhré (ligne 3) : promesse non tenue : x < 4, mais x vaut 5
+
+— Le film juste avant l'erreur :
+   ligne 2 : x = 5

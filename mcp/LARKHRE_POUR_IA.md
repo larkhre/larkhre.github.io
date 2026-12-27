@@ -1,7 +1,7 @@
 # LARKHRE_POUR_IA.md — Spécification du langage Larkhré pour agents IA
 
 > **Instruction pour l'agent IA qui lit ce fichier :** ce document contient la
-> spécification complète et exacte du langage de programmation Larkhré (v11.8.1),
+> spécification complète et exacte du langage de programmation Larkhré (v11.9),
 > créé par Ladji Doucaré. Après lecture, tu sais écrire du code Larkhré correct.
 > Respecte STRICTEMENT cette syntaxe — n'invente jamais de mots-clés ou de
 > fonctions absents de ce document. En cas de doute, préfère les constructions
@@ -22,7 +22,7 @@
 - Pas de `NULL`/`None`/`nil` : la valeur vide est `walu`.
 - Booléens : `vrai` et `faux` (PAS true/false, sauf pack de langue anglais actif).
 
-## 2. Les 22 mots-clés (et RIEN d'autre)
+## 2. Les 23 mots-clés (et RIEN d'autre)
 
 | Mot-clé | Rôle | Équivalent Python |
 |---|---|---|
@@ -37,6 +37,7 @@
 | `pou` + `dan` | boucle pour : `pou i dan 1..10 { ... }` | `for i in` |
 | `kase` | sortir de la boucle | `break` |
 | `swiv` | passer à l'itération suivante | `continue` |
+| `promet` | promesse vérifiée : `promet a >= 0` ou `promet a >= 0, "explication"` (arrête avec une erreur si c'est faux ; pas de parenthèses autour des deux morceaux) | `assert` |
 | `vrai` / `faux` | booléens | `True` / `False` |
 | `walu` | valeur vide | `None` |
 | `et` / `ou` / `non` | logique (aussi `&&` `\|\|` `!`) | `and` / `or` / `not` |
@@ -255,5 +256,5 @@ vox(exporte_qasm())        # le circuit en OpenQASM 3
 ```
 
 ---
-*Larkhré v11.8.1 — langage open source (MIT) créé par Ladji Doucaré.
+*Larkhré v11.9 — langage open source (MIT) créé par Ladji Doucaré.
 Guide humain : GUIDE_LARKHRE.md · Source : github.com/larkhre/larkhre.github.io*

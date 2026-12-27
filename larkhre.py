@@ -15,6 +15,7 @@ Mots-clés inventés :
     pou..dan -> pour chaque (for)
     kase     -> casser la boucle (break)
     swiv     -> passer au suivant (continue)
+    promet   -> une promesse vérifiée : promet age >= 0
     vrai / faux / walu -> true / false / null
     et / ou / non      -> and / or / not
 
@@ -257,6 +258,61 @@ def tokenize(source, langue_map=None):
     tokens.append(('EOF', None, line))
     return tokens
 
+# ------------------------------------------------------------
+#  v11.9 : LES PROMESSES — promet age >= 0
+#  « promet » n'est un mot-clé qu'en début d'instruction : un ancien
+#  programme qui a une variable « promet » continue de marcher.
+# ------------------------------------------------------------
+
+def texte_jetons(jetons):
+    """Réécrit une expression comme dans le cahier, pour la montrer dans l'erreur."""
+    texte, avant, colle = '', None, True
+    for typ, val, _ in jetons:
+        mot = f'"{val}"' if typ == 'STRING' else to_text(val) if typ == 'NUMBER' else str(val)
+        signe = typ == 'OP' and val in ('-', '!') and (
+            avant is None or avant[0] in ('ET', 'OU', 'NON') or (avant[0] == 'OP' and avant[1] not in (')', ']', '}')))
+        serre = typ == 'OP' and (val in (')', ']', ',', '.', '..', ':') or (
+            val in ('(', '[') and avant is not None and (avant[0] == 'IDENT' or (avant[0] == 'OP' and avant[1] in (')', ']')))))
+        texte += mot if colle or serre else ' ' + mot
+        colle = signe or (typ == 'OP' and val in ('(', '[', '.', '..'))
+        avant = (typ, val)
+    return texte
+
+def noms_jetons(jetons):
+    """Les variables d'une expression (age, moi.solde), dans l'ordre, sans doublon."""
+    noms, i, n = [], 0, len(jetons)
+    while i < n:
+        typ, val, _ = jetons[i]
+        i += 1
+        if typ != 'IDENT' or (i >= 2 and jetons[i-2][:2] == ('OP', '.')):
+            continue
+        chemin = [val]
+        while i + 1 < n and jetons[i][:2] == ('OP', '.') and jetons[i+1][0] == 'IDENT':
+            chemin.append(jetons[i+1][1])
+            i += 2
+        if i < n and jetons[i][:2] == ('OP', '('):
+            continue
+        if '.'.join(chemin) not in noms:
+            noms.append('.'.join(chemin))
+    return noms
+
+def valeur_courte(v):
+    texte = f'"{v}"' if isinstance(v, str) else to_text(v)
+    return texte if len(texte) <= 60 else texte[:57] + '...'
+
+def message_promesse(texte, paires, explication=None, appel=None):
+    """« promesse non tenue : a >= 0, mais a vaut -974, dans age(3000) »"""
+    detail = texte
+    montrees = [f'{n} vaut {valeur_courte(v)}' for n, v in paires
+                if v is None or isinstance(v, (bool, int, float, str, list, dict))][:4]
+    if montrees:
+        detail += ', mais ' + ' et '.join(montrees)
+    if appel:
+        detail += f", dans {appel[0]}({', '.join(valeur_courte(a) for a in appel[1])})"
+    if explication is not None:
+        return f'promesse non tenue : {to_text(explication)} ({detail})'
+    return f'promesse non tenue : {detail}'
+
 # ============================================================
 #  PARSER (transforme les jetons en arbre de syntaxe)
 # ============================================================
@@ -340,6 +396,18 @@ class Parser:
             self.expect('OP', '=', '=')
             value = self.parse_expression()
             return ('garde', name, value, line)
+
+        if self.check('IDENT', 'promet'):
+            suite = self.tokens[self.pos + 1]
+            if not (suite[0] == 'OP' and suite[1] in ('=', '+=', '-=', '*=', '/=', '.', '[')):
+                self.next()
+                if suite[0] in ('NEWLINE', 'EOF') or suite[:2] == ('OP', '}'):
+                    raise LazError('promet demande une condition, par exemple : promet age >= 0', line)
+                debut = self.pos
+                cond = self.parse_expression()
+                jetons = self.tokens[debut:self.pos]
+                explication = self.parse_expression() if self.accept('OP', ',') else None
+                return ('promet', cond, texte_jetons(jetons), noms_jetons(jetons), explication, line)
 
         if self.accept('FONK'):
             name = self.expect('IDENT', what='un nom de fonction')[1]
@@ -2485,6 +2553,29 @@ class Interpreter:
             self.note_histoire(line, name, value)
             return None
 
+        if kind == 'promet':
+            _, cond, texte, noms, explication, line = stmt
+            if is_truthy(self.eval(cond, env)):
+                return None
+            paires, appel = [], None
+            for nom in noms:
+                racine, *suite = nom.split('.')
+                e = env
+                while e is not None and racine not in e.vars:
+                    e = e.parent
+                if e is None:
+                    continue
+                valeur = e.vars[racine]
+                for champ in suite:
+                    valeur = valeur.fields.get(champ, env) if isinstance(valeur, LazInstance) else env
+                if valeur is not env:   # env sert de marque « introuvable »
+                    paires.append((nom, valeur))
+            e = env
+            while e is not None and appel is None:
+                appel, e = getattr(e, 'appel', None), e.parent
+            raison = self.eval(explication, env) if explication is not None else None
+            raise LazError(message_promesse(texte, paires, raison, appel), line)
+
         if kind == 'assign':
             _, name, value_node, line = stmt
             value = self.eval(value_node, env)
@@ -2817,6 +2908,8 @@ class Interpreter:
         call_env = Env(parent=fn.env)
         for param, arg in zip(fn.params, args):
             call_env.declare(param, arg)
+        # pour qu'une promesse non tenue dise avec quelles valeurs la fonction a été appelée
+        call_env.appel = (fn.name, args[1:] if fn.params[:1] == ['moi'] else args)
         try:
             self.exec_block(fn.body, call_env)
         except ReturnEx as ret:
@@ -2850,9 +2943,18 @@ except Exception:
     pass
 if _sys.platform == 'win32':
     _os.system('')
-from larkhre import to_text as _s, is_truthy as _t, LazError, runtime as _runtime
+from larkhre import to_text as _s, is_truthy as _t, LazError, runtime as _runtime, message_promesse as _promesse
 import json as _json
 _b = _runtime()
+
+def _valeurs(paires):
+    trouvees = []
+    for nom, lire in paires:
+        try:
+            trouvees.append((nom, lire()))
+        except (NameError, AttributeError):
+            pass
+    return trouvees
 
 def _mem_charge(fich):
     try:
@@ -3167,6 +3269,13 @@ class Traducteur:
             self.em(f'{self.nom(s[1])} = _MEM.get({s[1]!r}, {self.expr(s[2])})')
             if self.indent == 0:
                 self.module_names.add(s[1])
+        elif k == 'promet':
+            _, cond, texte, noms, explication, line = s
+            paires = ', '.join(f"({n!r}, lambda: {'.'.join(self.nom(x) for x in n.split('.'))})"
+                               for n in noms if n.split('.')[0] in self.declared)
+            raison = self.expr(explication) if explication is not None else 'None'
+            self.em(f'if not _t({self.expr(cond)}):')
+            self.em(f'    raise LazError(_promesse({texte!r}, _valeurs([{paires}]), {raison}), {line})')
         elif k == 'declare' or k == 'assign':
             self.em(f'{self.nom(s[1])} = {self.expr(s[2])}')
             if self.indent == 0:

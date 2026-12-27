@@ -268,7 +268,7 @@
 <header>
   <h1 class="logo"><a href="../">Larkhré</a></h1>
   <div class="tagline"><em>Mossi sef raanné</em> : la langue de la machine, en soninké</div>
-  <div class="version">v11.8.1</div>
+  <div class="version">v11.9</div>
 </header>
 
 <div class="toolbar">
@@ -295,6 +295,7 @@
     <button type="button" data-ex="dico">Dictionnaires</button>
     <button type="button" data-ex="v4">Textes à trous et gestion d'erreurs</button>
     <button type="button" data-ex="v5">garde et ralenti</button>
+    <button type="button" data-ex="promesse">Les promesses (promet)</button>
   </div>
   <p class="groupe">Dessins, jeux et applis</p>
   <div class="grille-ex">
@@ -451,6 +452,8 @@ rotation_x(q, 90) rotation_y rotation_z
 porte_x_si(mesuré, cible) porte_z_si
 → la TÉLÉPORTATION quantique !
 v11.8.1 : proba(q) → chance que q vaille 1
+v11.9 : promet age >= 0 → une PROMESSE
+promet x > 0, "mon explication"
 v8.0 : dis("texte") → il PARLE !
 Partager → ton code en lien
 v7.0 : titre bouton champ etiquette
@@ -462,7 +465,7 @@ efface_interface() → des APPLIS !
 </details>
 
 <footer>
-  <b>Larkhré v11.8.1</b> — créé par Ladji · Un langage libre et gratuit, pour tout le monde · <a href="../livre.html" data-goatcounter-click="playground-vers-livre">Le livre</a> · <a href="https://github.com/larkhre/larkhre.github.io">GitHub</a> · pip install larkhre · Photo : E. Diop, Unsplash
+  <b>Larkhré v11.9</b> — créé par Ladji · Un langage libre et gratuit, pour tout le monde · <a href="../livre.html" data-goatcounter-click="playground-vers-livre">Le livre</a> · <a href="https://github.com/larkhre/larkhre.github.io">GitHub</a> · pip install larkhre · Photo : E. Diop, Unsplash
 </footer>
 
 <script>
@@ -700,6 +703,21 @@ const Larkhre = (function () {
         const name = this.expect('IDENT', undefined, 'un nom de variable')[1];
         this.expect('OP', '=', '=');
         return ['garde', name, this.parseExpression(), line];
+      }
+      // v11.9 : « promet » n'est un mot-clé qu'en début d'instruction (une variable « promet » reste permise)
+      if (this.check('IDENT', 'promet')) {
+        const suite = this.tokens[this.pos + 1];
+        if (!(suite[0] === 'OP' && ['=', '+=', '-=', '*=', '/=', '.', '['].includes(suite[1]))) {
+          this.next();
+          if (suite[0] === 'NEWLINE' || suite[0] === 'EOF' || (suite[0] === 'OP' && suite[1] === '}')) {
+            throw new LazError('promet demande une condition, par exemple : promet age >= 0', line);
+          }
+          const debut = this.pos;
+          const cond = this.parseExpression();
+          const jetons = this.tokens.slice(debut, this.pos);
+          const explication = this.accept('OP', ',') ? this.parseExpression() : null;
+          return ['promet', cond, texteJetons(jetons), nomsJetons(jetons), explication, line];
+        }
       }
       if (this.accept('FONK')) {
         const name = this.expect('IDENT', undefined, 'un nom de fonction')[1];
@@ -1075,6 +1093,52 @@ const Larkhre = (function () {
     if (v instanceof BoundMethod) return `<fonk ${v.fn.name}>`;
     return String(v);
   }
+  // v11.9 : LES PROMESSES — promet age >= 0
+  // Réécrit une expression comme dans le cahier, pour la montrer dans l'erreur.
+  function texteJetons(jetons) {
+    let texte = '', avant = null, colle = true;
+    for (const [typ, val] of jetons) {
+      const mot = typ === 'STRING' ? `"${val}"` : typ === 'NUMBER' ? toText(val) : String(val);
+      const signe = typ === 'OP' && (val === '-' || val === '!') &&
+        (!avant || ['ET', 'OU', 'NON'].includes(avant[0]) || (avant[0] === 'OP' && ![')', ']', '}'].includes(avant[1])));
+      const serre = typ === 'OP' && ([')', ']', ',', '.', '..', ':'].includes(val) ||
+        (['(', '['].includes(val) && avant && (avant[0] === 'IDENT' || (avant[0] === 'OP' && [')', ']'].includes(avant[1])))));
+      texte += colle || serre ? mot : ' ' + mot;
+      colle = signe || (typ === 'OP' && ['(', '[', '.', '..'].includes(val));
+      avant = [typ, val];
+    }
+    return texte;
+  }
+  // Les variables d'une expression (age, moi.solde), dans l'ordre, sans doublon.
+  function nomsJetons(jetons) {
+    const op = (k, v) => k >= 0 && k < jetons.length && jetons[k][0] === 'OP' && jetons[k][1] === v;
+    const noms = [];
+    let i = 0;
+    while (i < jetons.length) {
+      const [typ, val] = jetons[i++];
+      if (typ !== 'IDENT' || op(i - 2, '.')) continue;
+      const chemin = [val];
+      while (op(i, '.') && i + 1 < jetons.length && jetons[i + 1][0] === 'IDENT') { chemin.push(jetons[i + 1][1]); i += 2; }
+      if (op(i, '(')) continue;
+      if (!noms.includes(chemin.join('.'))) noms.push(chemin.join('.'));
+    }
+    return noms;
+  }
+  function valeurCourte(v) {
+    const texte = typeof v === 'string' ? `"${v}"` : toText(v);
+    const lettres = Array.from(texte);
+    return lettres.length <= 60 ? texte : lettres.slice(0, 57).join('') + '...';
+  }
+  function messagePromesse(texte, paires, explication, appel) {
+    let detail = texte;
+    const montrees = paires.filter(([, v]) => v === null || ['number', 'string', 'boolean'].includes(typeof v) ||
+      Array.isArray(v) || v instanceof Map).slice(0, 4).map(([n, v]) => `${n} vaut ${valeurCourte(v)}`);
+    if (montrees.length) detail += ', mais ' + montrees.join(' et ');
+    if (appel) detail += `, dans ${appel[0]}(${appel[1].map(valeurCourte).join(', ')})`;
+    if (explication !== undefined) return `promesse non tenue : ${toText(explication)} (${detail})`;
+    return `promesse non tenue : ${detail}`;
+  }
+
   function isTruthy(v) {
     if (v === null || v === undefined || v === false) return false;
     if (v === true) return true;
@@ -2474,6 +2538,24 @@ const Larkhre = (function () {
         this.noteHistoire(line, name, value);
         return null;
       }
+      if (kind === 'promet') {
+        const [, cond, texte, noms, explication, line] = stmt;
+        if (isTruthy(await this.eval(cond, env))) return null;
+        const paires = [];
+        for (const nom of noms) {
+          const [racine, ...suite] = nom.split('.');
+          let e = env;
+          while (e && !e.vars.has(racine)) e = e.parent;
+          if (!e) continue;
+          let valeur = e.vars.get(racine);
+          for (const champ of suite) valeur = valeur instanceof LazInstance ? valeur.fields.get(champ) : undefined;
+          if (valeur !== undefined) paires.push([nom, valeur]);
+        }
+        let appel = null;
+        for (let e = env; e && !appel; e = e.parent) appel = e.appel || null;
+        const raison = explication !== null ? await this.eval(explication, env) : undefined;
+        throw new LazError(messagePromesse(texte, paires, raison, appel), line);
+      }
       if (kind === 'assign') {
         const value = await this.eval(stmt[2], env);
         env.assign(stmt[1], value, stmt[3]);
@@ -2785,6 +2867,8 @@ const Larkhre = (function () {
     async callFunction(fn, args) {
       const callEnv = new Env(fn.env);
       for (let i = 0; i < args.length; i++) callEnv.declare(fn.params[i], args[i]);
+      // pour qu'une promesse non tenue dise avec quelles valeurs la fonction a été appelée
+      callEnv.appel = [fn.name, fn.params[0] === 'moi' ? args.slice(1) : args];
       try {
         await this.execBlock(fn.body, callEnv);
       } catch (e) {
@@ -2895,7 +2979,7 @@ const Larkhre = (function () {
     }
   }
 
-  return { run, toText, LazError, version: '11.8.1' };
+  return { run, toText, LazError, version: '11.9.0' };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Larkhre;
@@ -3404,6 +3488,23 @@ superpose(0)
 intrique(0, 1)
 vox(exporte_qasm())
 `;
+  EX.promesse = `# ===== v11.9 : les promesses =====
+# L'erreur la plus dangereuse, c'est celle qui ne se voit pas.
+# Avec « promet », tu dis ce qui doit toujours être vrai.
+# Si c'est faux, Larkhré s'arrête et t'explique.
+
+fonk age(naissance) {
+    laz a = 2026 - naissance
+    promet a >= 0, "un âge ne peut pas être négatif"
+    rend a
+}
+
+vox("Né en 1990 :", age(1990), "ans")
+
+# Enlève la ligne « promet », relance, et regarde :
+# sans promesse, personne ne te prévient !
+vox("Né en 3000 :", age(3000), "ans")
+`;
   EX.teleportation = `# ===== La téléportation quantique =====
 # Alice transmet l'état d'un qubit à Bob sans lui envoyer le qubit.
 # Qubit 0 : le message. Qubit 1 : celui d'Alice. Qubit 2 : celui de Bob.
@@ -3524,7 +3625,7 @@ vox("Larkhré !")
 
   // ---------- le cahier : mots-clés en couleur, correction dans la marge ----------
   const MOTS_CLES = new Set(['laz', 'fonk', 'rend', 'kan', 'sinon', 'tanke', 'pou', 'dan', 'kase', 'swiv',
-    'vrai', 'faux', 'walu', 'et', 'ou', 'non', 'klas', 'herite', 'moi', 'importe', 'garde', 'essaie', 'rattrape', 'vox']);
+    'vrai', 'faux', 'walu', 'et', 'ou', 'non', 'klas', 'herite', 'moi', 'importe', 'garde', 'essaie', 'rattrape', 'promet', 'vox']);
   const zoneCode = document.createElement('div'); zoneCode.className = 'zone-code';
   editor.parentNode.insertBefore(zoneCode, editor);
   const surligne = document.createElement('pre'); surligne.className = 'surligne'; surligne.setAttribute('aria-hidden', 'true');
@@ -3579,6 +3680,7 @@ vox("Larkhré !")
     if (/j'attendais « \) » mais j'ai trouvé « une fin de ligne »/.test(msg)) return 'Il manque une parenthèse ) pour fermer, sur cette ligne ou juste au-dessus.';
     if (/j'attendais « \} »/.test(msg)) return 'Il manque une accolade } pour fermer un bloc.';
     if (/j'attendais « \{ »/.test(msg)) return 'Il manque l\'accolade { qui ouvre le bloc.';
+    if (/promesse non tenue/.test(msg)) return 'Regarde le film : d\'où vient cette valeur ?';
     if (/division par zéro/.test(msg)) return 'Le nombre sous la division vaut 0. Regarde le film sur l\'ardoise pour voir d\'où il vient.';
     if ((m = /hors limites \(taille (\d+)\)/.exec(msg))) return 'On compte à partir de 0 : ici, les positions vont de 0 à ' + (parseInt(m[1], 10) - 1) + '.';
     if (/demande au moins \d+ argument/.test(msg)) return 'Il manque quelque chose entre les parenthèses.';
