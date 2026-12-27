@@ -4325,6 +4325,23 @@ vox("Larkhré !")
     } catch (e) { }
   }
 
+  // Un programme fait seulement de fonctions ne montre rien. On le dit, au lieu d'écrire « Terminé » tout seul.
+  function fonctionJamaisAppelee(code) {
+    let profondeur = 0, derniere = null;
+    for (const brute of code.split('\n')) {
+      const l = brute.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/#.*$/, '').trim();
+      if (!l) continue;
+      if (profondeur === 0) {
+        const m = /^fonk\s+([^\s(]+)\s*\(([^)]*)\)/.exec(l);
+        if (m) derniere = { nom: m[1], params: m[2].trim() ? m[2].split(',').length : 0, promesse: false };
+        else if (l !== '{') return null;   // autre chose qu'une fonction : le programme fait bien quelque chose
+      }
+      if (/^promet\s/.test(l) && derniere) derniere.promesse = true;
+      profondeur += (l.match(/{/g) || []).length - (l.match(/}/g) || []).length;
+    }
+    return derniere;
+  }
+
   async function runProgram() {
     if (running) return;
     running = true;
@@ -4372,7 +4389,12 @@ vox("Larkhré !")
     const result = await Larkhre.run(editor.value, io);
 
     if (result.stopped) addLine('⏹ Programme arrêté.', 'sys');
-    else if (result.ok) addLine('✔ Terminé.', 'sys');
+    else if (result.ok) {
+      addLine('✔ Terminé.', 'sys');
+      const f = fonctionJamaisAppelee(editor.value);
+      if (f) addLine('Rien ne s\'affiche : ta fonction « ' + f.nom + ' » est prête, mais personne ne l\'appelle. Ajoute tout en bas : '
+        + (f.promesse && f.params ? 'defie(' + f.nom + ')' : 'vox(' + f.nom + '(' + Array(f.params).fill('5').join(', ') + '))'), 'sys');
+    }
     else {
       addLine(result.error, 'err');
       if (result.histoire && result.histoire.length) {
