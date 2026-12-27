@@ -824,3 +824,42 @@ promet a >= 0, "un âge ne peut pas être négatif"
   vérifier ce qu'elle répond.
 - Une promesse non tenue se rattrape avec `essaie` / `rattrape`.
 - Ce n'est pas une preuve : la promesse est contrôlée quand le programme passe dessus, pas avant.
+
+---
+
+## 33. Défie ton code *(v12)*
+
+Tu as fait une promesse ? Demande à Larkhré d'essayer de la casser :
+
+```larkhre
+fonk age(naissance) {
+    laz a = 2026 - naissance
+    promet a >= 0
+    rend a
+}
+defie(age)
+```
+
+```
+✘ age : cassée à l'essai n° 20, avec age(7064)
+  le cas le plus simple que j'ai trouvé : age(2027)
+  ligne 3 : promesse non tenue : a >= 0, mais a vaut -1, dans age(2027)
+```
+
+Larkhré appelle ta fonction avec 1000 nombres entiers, petits et grands, positifs et négatifs. Quand il
+trouve une faille, il cherche le cas le plus simple qui la montre encore.
+
+**Donne les valeurs possibles**, une liste ou un intervalle par paramètre :
+
+```larkhre
+defie(age, 1900..2026)               # 127 années : il les essaie toutes
+defie(partage, 0..100, 1..10)        # deux paramètres
+defie(salue, ["Awa", "Ladji", ""])   # des textes
+defie(age, 5000, 1000..9000)         # 5000 essais au lieu de 1000
+```
+
+- S'il y a **moins de cas possibles que d'essais**, Larkhré les essaie tous. Si ta fonction dépend seulement de ses
+  paramètres, ta promesse est alors vraie pour toutes ces valeurs-là.
+- Sinon, réussir un défi **n'est pas une preuve** : il existe peut-être un cas qu'il n'a pas essayé.
+- `defie` renvoie `vrai` ou `faux`. Mets `graine(42)` avant pour refaire exactement le même défi.
+- Sans intervalle ni liste, il essaie des **nombres entiers**. Pour des textes ou des listes, donne-lui les valeurs.

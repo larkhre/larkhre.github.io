@@ -1,0 +1,5 @@
+#langue: python
+def carre(n):
+    return n * n
+defie(carre, [1, 2, 3])
+print(carre(4))

@@ -1,0 +1,21 @@
+# les erreurs de defie sont expliquées
+fonk f(x) { rend x }
+fonk rien() { rend 1 }
+fonk question(x) { rend demand("Ton nom ? ") }
+fonk boucle(x) { tanke vrai { x = x + 1 } }
+fonk imbrique(x) { defie(f) }
+essaie { defie(f(2)) } rattrape err { vox(err) }
+essaie { defie(vox) } rattrape err { vox(err) }
+essaie { defie(rien) } rattrape err { vox(err) }
+essaie { defie(f, 0) } rattrape err { vox(err) }
+essaie { defie(f, 1.5) } rattrape err { vox(err) }
+essaie { defie(f, "abc") } rattrape err { vox(err) }
+essaie { defie(f, []) } rattrape err { vox(err) }
+essaie { defie(f, 1..3, 1..3) } rattrape err { vox(err) }
+essaie { defie(question) } rattrape err { vox(err) }
+defie(boucle)
+essaie { defie(imbrique) } rattrape err { vox(err) }
+laz total = 0
+pou i dan 1..1000 { total += i }
+vox(total)
+defie()

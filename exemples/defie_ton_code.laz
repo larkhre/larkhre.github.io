@@ -1,0 +1,20 @@
+# ===== v12 : defie ton code =====
+# Tu fais une promesse. Larkhré essaie de la casser !
+
+fonk age(naissance) {
+    laz a = 2026 - naissance
+    promet a >= 0
+    rend a
+}
+
+vox("--- Larkhré attaque avec 1000 valeurs ---")
+defie(age)
+
+# Il a trouvé la faille ET le cas le plus simple : 2027.
+# Et si on lui donne seulement les années possibles ?
+vox("")
+vox("--- Seulement de 1900 à 2026 ---")
+defie(age, 1900..2026)
+
+# Il les a essayées TOUTES, une par une.
+# À toi : écris une fonction, fais une promesse, et défie Larkhré.

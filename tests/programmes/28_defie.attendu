@@ -1,0 +1,35 @@
+[31m✘ age : cassée à l'essai n° 44, avec age(3901)[0m
+  le cas le plus simple que j'ai trouvé : age(2027)
+  ligne 5 : promesse non tenue : un âge ne peut pas être négatif (a >= 0, mais a vaut -1, dans age(2027))
+faux
+[32m✔ age : 127 cas possibles, tous essayés, toutes les promesses sont tenues[0m
+vrai
+[31m✘ age : cassée à l'essai n° 1, avec age(2989)[0m
+  le cas le plus simple que j'ai trouvé : age(2027)
+  ligne 5 : promesse non tenue : un âge ne peut pas être négatif (a >= 0, mais a vaut -1, dans age(2027))
+faux
+[31m✘ partage : cassée à l'essai n° 25, avec partage(2, 0)[0m
+  le cas le plus simple que j'ai trouvé : partage(0, 0)
+  ligne 14 : division par zéro impossible
+[31m✘ partage : cassée à l'essai n° 1, avec partage(0, 0)[0m
+  ligne 14 : division par zéro impossible
+[32m✔ reduction : 1000 essais, toutes les promesses sont tenues[0m
+  ce n'est pas une preuve : il existe peut-être un cas que je n'ai pas essayé
+[32m✔ reduction : 5000 essais, toutes les promesses sont tenues[0m
+  ce n'est pas une preuve : il existe peut-être un cas que je n'ai pas essayé
+[31m✘ reduction : cassée à l'essai n° 4, avec reduction(175, 119)[0m
+  le cas le plus simple que j'ai trouvé : reduction(1, 101)
+  ligne 20 : promesse non tenue : nouveau >= 0, mais nouveau vaut -0.01, dans reduction(1, 101)
+[31m✘ premier : cassée à l'essai n° 3, avec premier([])[0m
+  ligne 30 : promesse non tenue : la liste est vide (taille(l) > 0, mais l vaut [], dans premier([]))
+[[1, 2], [3], []]
+[32m✔ crie : 3 cas possibles, tous essayés, toutes les promesses sont tenues[0m
+[32m✔ double : 1000 essais, aucune erreur[0m
+  mais elle n'a fait aucune promesse : ajoute « promet » pour dire ce qui doit être vrai
+[32m✔ double : 3 cas possibles, tous essayés, aucune erreur[0m
+  mais elle n'a fait aucune promesse : ajoute « promet » pour dire ce qui doit être vrai
+[31m✘ salit : cassée à l'essai n° 9, avec salit(100)[0m
+  le cas le plus simple que j'ai trouvé : salit(50)
+  ligne 55 : promesse non tenue : x < 50, mais x vaut 50, dans salit(50)
+0 [1]
+173822

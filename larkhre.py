@@ -34,7 +34,10 @@ Utilisation :
 
 import sys
 import os
+import io
 import re
+import itertools
+import contextlib
 import json
 import time
 import random
@@ -62,6 +65,9 @@ class LazError(Exception):
         if self.line:
             return f"✘ Erreur {langage} (ligne {self.line}) : {self.message}"
         return f"✘ Erreur {langage} : {self.message}"
+
+class DefiImpossible(LazError):
+    """v12 : defie() ne sait pas tester cette fonction (ce n'est pas une promesse cassée)."""
 
 class ReturnEx(Exception):
     def __init__(self, value):
@@ -812,6 +818,19 @@ class BoundMethod:
         self.fn = fn
         self.instance = instance
 
+def texte_decimal(v):
+    """v12 : 0.1 + 0.2 s'affiche 0.3, comme dans le playground (10 décimales au plus)."""
+    if not math.isfinite(v) or abs(v) >= 1e15:
+        return str(v)
+    x = v * 1e10
+    bas = math.floor(x)
+    r = (bas + 1 if x - bas >= 0.5 else bas) / 1e10   # le même arrondi que Math.round en JavaScript
+    if r.is_integer():
+        return str(int(r))
+    if abs(r) < 1e-6:
+        return repr(r).replace('e-0', 'e-')
+    return f'{r:.10f}'.rstrip('0') if abs(r) < 1e-4 else repr(r)
+
 def to_text(value):
     if value is None:
         return 'walu'
@@ -821,6 +840,8 @@ def to_text(value):
         return 'faux'
     if isinstance(value, float) and value.is_integer():
         return str(int(value))
+    if isinstance(value, float):
+        return texte_decimal(value)
     if isinstance(value, list):
         return '[' + ', '.join(
             f'"{v}"' if isinstance(v, str) else to_text(v) for v in value
@@ -896,6 +917,8 @@ def make_builtins(env, interp=None):
         return None
 
     def b_demand(args, line):
+        if interp is not None and interp.en_defi:
+            raise DefiImpossible('defie() ne sait pas tester une fonction qui pose des questions avec demand()', line)
         prompt = to_text(args[0]) if args else ''
         try:
             return input(prompt)
@@ -983,6 +1006,158 @@ def make_builtins(env, interp=None):
         if graine_etat['a'] is None:
             return random.randint(lo, hi)
         return lo + int(math.floor(_alea() * (hi - lo + 1)))
+
+    # --- v12 : defie(ma_fonction), Larkhré attaque ton code ---
+    # Il l'appelle avec beaucoup de valeurs et cherche à casser une promesse.
+    # S'il y arrive, il cherche ensuite le cas le plus simple qui casse encore.
+    # Si tu donnes les valeurs possibles et qu'il y en a peu, il les essaie TOUTES.
+    DEFI_BORDS = [0, 1, -1, 2, -2, 3, 10, -10, 100, -100, 1000, -1000]
+    DEFI_ECHELLES = [10, 100, 1000, 10000]
+
+    def b_defie(args, line):
+        _need(args, 1, 'defie', line)
+        f = args[0]
+        if interp is None:
+            raise LazError("defie() n'existe pas en version traduite : lance directement « larkhre fichier.laz »", line)
+        if not isinstance(f, LazFunction):
+            raise LazError("defie() attend une fonction : defie(ma_fonction), sans parenthèses après son nom", line)
+        if interp.en_defi:
+            raise DefiImpossible('defie() ne peut pas se lancer pendant un autre défi', line)
+        nb_params = len(f.params)
+        if nb_params == 0:
+            raise LazError(f"defie() a besoin d'une fonction avec au moins un paramètre : « {f.name} » n'en a pas", line)
+        essais, domaines = 1000, list(args[1:])
+        if domaines and isinstance(domaines[0], (int, float)) and not isinstance(domaines[0], bool):
+            essais = domaines.pop(0)
+            if essais != int(essais) or not 1 <= essais <= 100000:
+                raise LazError('defie() : le nombre d\'essais va de 1 à 100000, par exemple defie(ma_fonction, 5000)', line)
+            essais = int(essais)
+        for d in domaines:
+            if not isinstance(d, list) or not d:
+                raise LazError('defie() : les valeurs possibles se donnent en intervalle ou en liste, par exemple defie(ma_fonction, 1..100)', line)
+        if domaines and len(domaines) != nb_params:
+            raise LazError(f"defie() : « {f.name} » a {nb_params} paramètre(s), mais tu as donné {len(domaines)} intervalle(s) ou liste(s)", line)
+        combinaisons = 1
+        for d in domaines:
+            combinaisons *= len(d)
+        complet = bool(domaines) and combinaisons <= essais
+
+        # une « position » par paramètre : un rang dans la liste, ou le nombre lui-même
+        def valeurs(pos):
+            choisies = [domaines[k][p] for k, p in enumerate(pos)] if domaines else list(pos)
+            return [list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v for v in choisies]
+
+        def au_hasard(numero):
+            if domaines:
+                return [int(math.floor(_alea() * len(d))) for d in domaines]
+            if nb_params == 1 and numero < len(DEFI_BORDS):
+                return [DEFI_BORDS[numero]]
+            pos = []
+            for _ in range(nb_params):
+                if _alea() < 0.3:
+                    pos.append(DEFI_BORDS[int(math.floor(_alea() * len(DEFI_BORDS)))])
+                else:
+                    e = DEFI_ECHELLES[int(math.floor(_alea() * len(DEFI_ECHELLES)))]
+                    pos.append(int(math.floor(_alea() * (2 * e + 1))) - e)
+            return pos
+
+        effort = [0]   # instructions dépensées : on s'arrête avant de faire attendre trop longtemps
+
+        def tente(pos):
+            """None si la fonction tient, sinon l'erreur."""
+            interp.pas = MAX_PAS - 200000      # chaque essai a droit à 200 000 instructions
+            try:
+                interp.call_function(f, valeurs(pos))
+            except DefiImpossible:
+                raise
+            except LazError as e:
+                return e
+            except RecursionError:
+                return LazError('récursion trop profonde (boucle infinie ?)', None)
+            finally:
+                effort[0] += interp.pas - (MAX_PAS - 200000)
+            return None
+
+        def meme_genre(a, b):
+            return a.line == b.line and a.message.split(' : ')[0] == b.message.split(' : ')[0]
+
+        # l'état du programme est remis en place après le défi
+        avant = dict(interp.globals.vars)
+        contenus = [(v, v.copy()) for v in avant.values() if isinstance(v, (list, dict))]
+        pas, vitesse, histoire, vues = interp.pas, interp.vitesse, list(interp.histoire), interp.promesses_vues
+        interp.en_defi, interp.vitesse, interp.promesses_vues = True, 0, 0
+        echec = position = None
+        faits = 0
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                suite = itertools.product(*[range(len(d)) for d in domaines]) if complet else None
+                while faits < (combinaisons if complet else essais) and effort[0] < MAX_PAS:
+                    pos = list(next(suite)) if complet else au_hasard(faits)
+                    faits += 1
+                    echec = tente(pos)
+                    if echec is not None:
+                        position = pos
+                        break
+                simple, erreur, budget = position, echec, 400
+                if echec is not None and 'boucle infinie' in echec.message:
+                    budget = 15   # chaque essai est long : on cherche moins
+                if nb_params == 1 and budget == 400 and echec is not None:
+                    for petit in range(min(100, abs(simple[0]))):   # d'abord les toutes petites valeurs
+                        e = tente([petit])
+                        if e is not None and meme_genre(e, echec):
+                            simple, erreur, budget = [petit], e, 0
+                            break
+                change = echec is not None
+                while change and budget > 0:
+                    change = False
+                    for k in range(nb_params):
+                        d = simple[k]
+                        while d != 0 and budget > 0:
+                            essai = simple[:]
+                            essai[k] -= d
+                            budget -= 1
+                            e = tente(essai)
+                            if e is not None and meme_genre(e, echec):
+                                simple, erreur, change = essai, e, True
+                                d = simple[k]
+                            else:
+                                d = int(d / 2)
+        finally:
+            promesses = interp.promesses_vues
+            interp.en_defi, interp.vitesse, interp.promesses_vues = False, vitesse, vues
+            interp.pas, interp.histoire = pas, histoire
+            interp.globals.vars.clear()
+            interp.globals.vars.update(avant)
+            for v, copie in contenus:
+                if isinstance(v, list):
+                    v[:] = copie
+                else:
+                    v.clear()
+                    v.update(copie)
+
+        def appel(pos):
+            return f"{f.name}({', '.join(valeur_courte(v) for v in valeurs(pos))})"
+
+        coupe = echec is None and faits < (combinaisons if complet else essais)
+        if echec is not None:
+            print(f"\033[{COULEURS['rouge']}m✘ {f.name} : cassée à l'essai n° {faits}, avec {appel(position)}\033[0m")
+            if simple != position:
+                print(f"  le cas le plus simple que j'ai trouvé : {appel(simple)}")
+            print('  ' + (f'ligne {erreur.line} : ' if erreur.line else '') + erreur.message)
+            return False
+        bilan = 'toutes les promesses sont tenues' if promesses else 'aucune erreur'
+        s = 's' if faits > 1 else ''
+        if complet and not coupe:
+            print(f"\033[{COULEURS['vert']}m✔ {f.name} : {faits} cas possible{s}, tous essayés, {bilan}\033[0m")
+        else:
+            print(f"\033[{COULEURS['vert']}m✔ {f.name} : {faits} essai{s}, {bilan}\033[0m")
+        if not promesses:
+            print("  mais elle n'a fait aucune promesse : ajoute « promet » pour dire ce qui doit être vrai")
+        elif coupe:
+            print("  je me suis arrêté avant la fin, car la fonction est longue à exécuter : ce n'est pas une preuve")
+        elif not complet:
+            print("  ce n'est pas une preuve : il existe peut-être un cas que je n'ai pas essayé")
+        return True
 
     def b_arondi(args, line):
         if not args:
@@ -1171,6 +1346,8 @@ def make_builtins(env, interp=None):
 
     def b_joue_son(args, line):
         _need(args, 1, 'joue_son', line)
+        if interp is not None and interp.en_defi:
+            return None
         nom = to_text(args[0]).lower()
         if nom not in SONS_CONNUS:
             raise LazError(f"son inconnu « {nom} » (disponibles : {', '.join(SONS_CONNUS)})", line)
@@ -1236,6 +1413,8 @@ def make_builtins(env, interp=None):
 
     def b_dis(args, line):
         _need(args, 1, 'dis', line)
+        if interp is not None and interp.en_defi:
+            return None
         texte = ' '.join(to_text(a) for a in args)
         nom, vitesse, hauteur = reglage_voix['nom'], reglage_voix['vitesse'], reglage_voix['hauteur']
         try:
@@ -1593,7 +1772,8 @@ def make_builtins(env, interp=None):
         secondes = check_number(args[0], line, 'attends()')
         if secondes < 0 or secondes > 60:
             raise LazError('attends() : entre 0 et 60 secondes, par exemple attends(1.5)', line)
-        time.sleep(secondes)
+        if interp is None or not interp.en_defi:
+            time.sleep(secondes)
         return None
 
     # --- nouveautés v11.3 : VOIR l'état et RÉPÉTER l'expérience ---
@@ -1923,6 +2103,7 @@ def make_builtins(env, interp=None):
         'regle_voix': b_regle_voix,         # v11.6 : choisir la voix, sa vitesse et sa hauteur
         'voir': b_voir,                     # v11.3 : dessiner l'état (ou des résultats)
         'mesure_repetee': b_mesure_repetee, # v11.3 : répéter l'expérience n fois
+        'defie': b_defie,                   # v12 : attaquer une fonction pour casser ses promesses
         'graine': b_graine,                 # v11.7 : un hasard reproductible, identique sur les deux moteurs
         'exporte_qasm': b_exporte_qasm,     # v11.7 : le circuit au format OpenQASM 3
         'porte_y': b_porte_y,               # v11.8 : porte Y
@@ -2465,6 +2646,8 @@ class Interpreter:
         self.vitesse = 0           # v5 : ralenti() en secondes par instruction
         self.histoire = []         # v5 : le film des dernières affectations
         self.frame_fn = None       # v6 : la fonction appelée à chaque image du jeu
+        self.en_defi = False       # v12 : defie() est en train d'attaquer une fonction
+        self.promesses_vues = 0    # v12 : combien de promesses ont été vérifiées
         self.pas = 0               # compteur d'instructions (arrêt des boucles infinies, comme le playground)
         self.jeu_fini = False      # v6 : arrete_jeu() a été appelé
         self.jeu_touches = None    # v6 : touches enfoncées (rempli par la fenêtre de jeu)
@@ -2555,6 +2738,7 @@ class Interpreter:
 
         if kind == 'promet':
             _, cond, texte, noms, explication, line = stmt
+            self.promesses_vues += 1
             if is_truthy(self.eval(cond, env)):
                 return None
             paires, appel = [], None

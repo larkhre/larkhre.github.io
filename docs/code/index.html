@@ -268,7 +268,7 @@
 <header>
   <h1 class="logo"><a href="../">Larkhré</a></h1>
   <div class="tagline"><em>Mossi sef raanné</em> : la langue de la machine, en soninké</div>
-  <div class="version">v11.9</div>
+  <div class="version">v12</div>
 </header>
 
 <div class="toolbar">
@@ -296,6 +296,7 @@
     <button type="button" data-ex="v4">Textes à trous et gestion d'erreurs</button>
     <button type="button" data-ex="v5">garde et ralenti</button>
     <button type="button" data-ex="promesse">Les promesses (promet)</button>
+    <button type="button" data-ex="defi">Défie ton code (defie)</button>
   </div>
   <p class="groupe">Dessins, jeux et applis</p>
   <div class="grille-ex">
@@ -454,6 +455,8 @@ porte_x_si(mesuré, cible) porte_z_si
 v11.8.1 : proba(q) → chance que q vaille 1
 v11.9 : promet age >= 0 → une PROMESSE
 promet x > 0, "mon explication"
+v12 : defie(ma_fonk) → Larkhré ATTAQUE
+defie(ma_fonk, 1900..2100)
 v8.0 : dis("texte") → il PARLE !
 Partager → ton code en lien
 v7.0 : titre bouton champ etiquette
@@ -465,7 +468,7 @@ efface_interface() → des APPLIS !
 </details>
 
 <footer>
-  <b>Larkhré v11.9</b> — créé par Ladji · Un langage libre et gratuit, pour tout le monde · <a href="../livre.html" data-goatcounter-click="playground-vers-livre">Le livre</a> · <a href="https://github.com/larkhre/larkhre.github.io">GitHub</a> · pip install larkhre · Photo : E. Diop, Unsplash
+  <b>Larkhré v12</b> — créé par Ladji · Un langage libre et gratuit, pour tout le monde · <a href="../livre.html" data-goatcounter-click="playground-vers-livre">Le livre</a> · <a href="https://github.com/larkhre/larkhre.github.io">GitHub</a> · pip install larkhre · Photo : E. Diop, Unsplash
 </footer>
 
 <script>
@@ -492,6 +495,7 @@ const Larkhre = (function () {
       return `✘ Erreur ${langage} : ${this.lazMessage}`;
     }
   }
+  class DefiImpossible extends LazError { }   // v12 : defie() ne sait pas tester cette fonction
   class ReturnEx { constructor(value) { this.value = value; } }
   class BreakEx { }
   class ContinueEx { }
@@ -1658,6 +1662,8 @@ const Larkhre = (function () {
       this.histoire = [];
       this.globals = new Env(null);
       this.steps = 0;
+      this.enDefi = false;     // v12 : defie() est en train d'attaquer une fonction
+      this.promessesVues = 0;  // v12 : combien de promesses ont été vérifiées
       this.frameFn = null;   // v6 : la fonction appelée à chaque image du jeu
       this.jeuFini = false;  // v6 : arrete_jeu() a été appelé
       this.aInterface = false;          // v7 : des widgets ont été créés
@@ -1701,7 +1707,8 @@ const Larkhre = (function () {
       const B = (name, fn) => g.declare(name, { builtin: name, fn });
 
       B('vox', async (args) => { self.io.onPrint(args.map(toText).join(' ')); return null; });
-      B('demand', async (args) => {
+      B('demand', async (args, line) => {
+        if (self.enDefi) throw new DefiImpossible('defie() ne sait pas tester une fonction qui pose des questions avec demand()', line);
         const p = args.length ? toText(args[0]) : '';
         const answer = await self.io.onInput(p);
         return answer === null || answer === undefined ? '' : String(answer);
@@ -1775,6 +1782,127 @@ const Larkhre = (function () {
         const b = Math.trunc(checkNumber(args[1], line, 'hasard()'));
         const lo = Math.min(a, b), hi = Math.max(a, b);
         return lo + Math.floor(alea() * (hi - lo + 1));
+      });
+      // --- v12 : defie(ma_fonction), Larkhré attaque ton code ---
+      // Même recherche que dans le moteur Python, avec les mêmes tirages.
+      const DEFI_BORDS = [0, 1, -1, 2, -2, 3, 10, -10, 100, -100, 1000, -1000];
+      const DEFI_ECHELLES = [10, 100, 1000, 10000];
+      B('defie', async (args, line) => {
+        self.need(args, 1, 'defie', line);
+        const f = args[0];
+        if (!(f instanceof LazFunction)) throw new LazError('defie() attend une fonction : defie(ma_fonction), sans parenthèses après son nom', line);
+        if (self.enDefi) throw new DefiImpossible('defie() ne peut pas se lancer pendant un autre défi', line);
+        const nbParams = f.params.length;
+        if (nbParams === 0) throw new LazError(`defie() a besoin d'une fonction avec au moins un paramètre : « ${f.name} » n'en a pas`, line);
+        let essais = 1000;
+        const domaines = args.slice(1);
+        if (domaines.length && typeof domaines[0] === 'number') {
+          essais = domaines.shift();
+          if (essais !== Math.trunc(essais) || essais < 1 || essais > 100000) throw new LazError("defie() : le nombre d'essais va de 1 à 100000, par exemple defie(ma_fonction, 5000)", line);
+        }
+        for (const d of domaines) {
+          if (!Array.isArray(d) || !d.length) throw new LazError('defie() : les valeurs possibles se donnent en intervalle ou en liste, par exemple defie(ma_fonction, 1..100)', line);
+        }
+        if (domaines.length && domaines.length !== nbParams) throw new LazError(`defie() : « ${f.name} » a ${nbParams} paramètre(s), mais tu as donné ${domaines.length} intervalle(s) ou liste(s)`, line);
+        let combinaisons = 1;
+        for (const d of domaines) combinaisons *= d.length;
+        const complet = domaines.length > 0 && combinaisons <= essais;
+
+        // une « position » par paramètre : un rang dans la liste, ou le nombre lui-même
+        const valeurs = (pos) => (domaines.length ? pos.map((p, k) => domaines[k][p]) : pos)
+          .map((v) => Array.isArray(v) ? v.slice() : v instanceof Map ? new Map(v) : v);
+        const auHasard = (numero) => {
+          if (domaines.length) return domaines.map((d) => Math.floor(alea() * d.length));
+          if (nbParams === 1 && numero < DEFI_BORDS.length) return [DEFI_BORDS[numero]];
+          const pos = [];
+          for (let k = 0; k < nbParams; k++) {
+            if (alea() < 0.3) pos.push(DEFI_BORDS[Math.floor(alea() * DEFI_BORDS.length)]);
+            else {
+              const e = DEFI_ECHELLES[Math.floor(alea() * DEFI_ECHELLES.length)];
+              pos.push(Math.floor(alea() * (2 * e + 1)) - e);
+            }
+          }
+          return pos;
+        };
+        let effort = 0;   // instructions dépensées : on s'arrête avant de faire attendre trop longtemps
+        const tente = async (pos) => {   // null si la fonction tient, sinon l'erreur
+          self.steps = MAX_STEPS - 200000;   // chaque essai a droit à 200 000 instructions
+          try { await self.callFunction(f, valeurs(pos)); } catch (e) {
+            if (e instanceof LazError && !(e instanceof DefiImpossible)) return e;
+            if (e instanceof RangeError) return new LazError('récursion trop profonde (boucle infinie ?)', null);
+            throw e;
+          } finally { effort += self.steps - (MAX_STEPS - 200000); }
+          return null;
+        };
+        const memeGenre = (a, b) => a.line === b.line && a.message.split(' : ')[0] === b.message.split(' : ')[0];
+
+        // l'état du programme est remis en place après le défi
+        const avant = new Map(self.globals.vars);
+        const contenus = [...avant.values()].filter((v) => Array.isArray(v) || v instanceof Map).map((v) => [v, Array.isArray(v) ? v.slice() : new Map(v)]);
+        const { io, steps, vitesse, histoire, promessesVues } = self;
+        self.enDefi = true; self.vitesse = 0; self.promessesVues = 0; self.histoire = [];
+        self.io = { shouldStop: io.shouldStop, onPrint() { } };
+        let echec = null, position = null, simple = null, erreur = null, faits = 0, promesses = 0;
+        const total = complet ? combinaisons : essais;
+        try {
+          while (faits < total && effort < MAX_STEPS) {
+            let pos;
+            if (complet) {
+              pos = []; let reste = faits;
+              for (let k = nbParams - 1; k >= 0; k--) { pos.unshift(reste % domaines[k].length); reste = Math.floor(reste / domaines[k].length); }
+            } else pos = auHasard(faits);
+            faits++;
+            if (faits % 50 === 0 && io.onYield) await io.onYield();
+            echec = await tente(pos);
+            if (echec) { position = pos; break; }
+          }
+          simple = position; erreur = echec;
+          let budget = echec && echec.message.includes('boucle infinie') ? 15 : 400;   // essais longs : on cherche moins
+          if (nbParams === 1 && budget === 400 && echec) {
+            for (let petit = 0; petit < Math.min(100, Math.abs(simple[0])); petit++) {   // d'abord les toutes petites valeurs
+              const e = await tente([petit]);
+              if (e && memeGenre(e, echec)) { simple = [petit]; erreur = e; budget = 0; break; }
+            }
+          }
+          let change = echec !== null;
+          while (change && budget > 0) {
+            change = false;
+            for (let k = 0; k < nbParams; k++) {
+              let d = simple[k];
+              while (d !== 0 && budget > 0) {
+                const essai = simple.slice();
+                essai[k] -= d; budget--;
+                const e = await tente(essai);
+                if (e && memeGenre(e, echec)) { simple = essai; erreur = e; change = true; d = simple[k]; } else d = Math.trunc(d / 2);
+              }
+            }
+          }
+        } finally {
+          promesses = self.promessesVues;
+          Object.assign(self, { io, steps, vitesse, histoire, promessesVues, enDefi: false });
+          self.globals.vars.clear();
+          for (const [k, v] of avant) self.globals.vars.set(k, v);
+          for (const [v, copie] of contenus) {
+            if (Array.isArray(v)) v.splice(0, v.length, ...copie);
+            else { v.clear(); for (const [k, x] of copie) v.set(k, x); }
+          }
+        }
+        const appel = (pos) => `${f.name}(${valeurs(pos).map(valeurCourte).join(', ')})`;
+        if (echec) {
+          io.onPrint(`\x1b[31m✘ ${f.name} : cassée à l'essai n° ${faits}, avec ${appel(position)}\x1b[0m`);
+          if (simple.some((p, k) => p !== position[k])) io.onPrint(`  le cas le plus simple que j'ai trouvé : ${appel(simple)}`);
+          io.onPrint('  ' + (erreur.line ? `ligne ${erreur.line} : ` : '') + erreur.message);
+          return false;
+        }
+        const coupe = faits < total;
+        const bilan = promesses ? 'toutes les promesses sont tenues' : 'aucune erreur';
+        const s = faits > 1 ? 's' : '';
+        if (complet && !coupe) io.onPrint(`\x1b[32m✔ ${f.name} : ${faits} cas possible${s}, tous essayés, ${bilan}\x1b[0m`);
+        else io.onPrint(`\x1b[32m✔ ${f.name} : ${faits} essai${s}, ${bilan}\x1b[0m`);
+        if (!promesses) io.onPrint("  mais elle n'a fait aucune promesse : ajoute « promet » pour dire ce qui doit être vrai");
+        else if (coupe) io.onPrint("  je me suis arrêté avant la fin, car la fonction est longue à exécuter : ce n'est pas une preuve");
+        else if (!complet) io.onPrint("  ce n'est pas une preuve : il existe peut-être un cas que je n'ai pas essayé");
+        return true;
       });
       B('arondi', async (args, line) => {
         self.need(args, 1, 'arondi', line);
@@ -2055,6 +2183,7 @@ const Larkhre = (function () {
         self.need(args, 1, 'attends', line);
         const s = checkNumber(args[0], line, 'attends()');
         if (s < 0 || s > 60) throw new LazError('attends() : entre 0 et 60 secondes, par exemple attends(1.5)', line);
+        if (self.enDefi) return null;
         const fin = Date.now() + s * 1000;
         while (Date.now() < fin) {
           if (self.io.shouldStop && self.io.shouldStop()) throw new StopEx();
@@ -2540,6 +2669,7 @@ const Larkhre = (function () {
       }
       if (kind === 'promet') {
         const [, cond, texte, noms, explication, line] = stmt;
+        this.promessesVues++;
         if (isTruthy(await this.eval(cond, env))) return null;
         const paires = [];
         for (const nom of noms) {
@@ -2979,7 +3109,7 @@ const Larkhre = (function () {
     }
   }
 
-  return { run, toText, LazError, version: '11.9.0' };
+  return { run, toText, LazError, version: '12.0.0' };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Larkhre;
@@ -3499,11 +3629,32 @@ fonk age(naissance) {
     rend a
 }
 
-vox("Né en 1990 :", age(1990), "ans")
+vox("En 2026, né en 1990 :", age(1990), "ans")
 
 # Enlève la ligne « promet », relance, et regarde :
 # sans promesse, personne ne te prévient !
-vox("Né en 3000 :", age(3000), "ans")
+vox("En 2026, né en 3000 :", age(3000), "ans")
+`;
+  EX.defi = `# ===== v12 : defie ton code =====
+# Tu fais une promesse. Larkhré essaie de la casser !
+
+fonk age(naissance) {
+    laz a = 2026 - naissance
+    promet a >= 0
+    rend a
+}
+
+vox("--- Larkhré attaque avec 1000 valeurs ---")
+defie(age)
+
+# Il a trouvé la faille ET le cas le plus simple : 2027.
+# Et si on lui donne seulement les années possibles ?
+vox("")
+vox("--- Seulement de 1900 à 2026 ---")
+defie(age, 1900..2026)
+
+# Il les a essayées TOUTES, une par une.
+# À toi : écris une fonction, fais une promesse, et défie Larkhré.
 `;
   EX.teleportation = `# ===== La téléportation quantique =====
 # Alice transmet l'état d'un qubit à Bob sans lui envoyer le qubit.

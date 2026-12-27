@@ -1,0 +1,59 @@
+# v12 : defie, Larkhré attaque une fonction pour casser ses promesses
+graine(42)
+fonk age(naissance) {
+    laz a = 2026 - naissance
+    promet a >= 0, "un âge ne peut pas être négatif"
+    vox("ce message ne doit pas s'afficher pendant le défi")
+    rend a
+}
+vox(defie(age))
+vox(defie(age, 1900..2026))
+vox(defie(age, 200, 1000..3000))
+
+# deux paramètres, et une erreur qui n'est pas une promesse
+fonk partage(argent, gens) { rend argent / gens }
+defie(partage)
+defie(partage, 0..20, 0..5)
+
+fonk reduction(prix, pourcent) {
+    laz nouveau = prix - prix * pourcent / 100
+    promet nouveau >= 0
+    promet nouveau <= prix
+    rend nouveau
+}
+defie(reduction, 0..50, 0..100)
+defie(reduction, 5000, 0..50, 0..100)
+defie(reduction, 0..500, 0..120)
+
+# des textes et des listes ; la fonction ne peut pas abîmer les valeurs données
+fonk premier(l) {
+    promet taille(l) > 0, "la liste est vide"
+    ajoute(l, 99)
+    rend l[0]
+}
+laz boites = [[1, 2], [3], []]
+defie(premier, boites)
+vox(boites)
+fonk crie(mot) {
+    laz r = majus(mot)
+    promet taille(r) == taille(mot)
+    rend r
+}
+defie(crie, ["awa", "Ladji", ""])
+
+# sans promesse
+fonk double(x) { rend x * 2 }
+defie(double)
+defie(double, 1..3)
+
+# l'état du programme est remis en place
+laz compteur = 0
+laz notes = [1]
+fonk salit(x) {
+    compteur += 1
+    ajoute(notes, x)
+    promet x < 50
+}
+defie(salit)
+vox(compteur, notes)
+vox(hasard(1, 1000000))

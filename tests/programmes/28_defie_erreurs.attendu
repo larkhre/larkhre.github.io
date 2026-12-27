@@ -1,0 +1,22 @@
+defie() attend une fonction : defie(ma_fonction), sans parenthèses après son nom
+defie() attend une fonction : defie(ma_fonction), sans parenthèses après son nom
+defie() a besoin d'une fonction avec au moins un paramètre : « rien » n'en a pas
+defie() : le nombre d'essais va de 1 à 100000, par exemple defie(ma_fonction, 5000)
+defie() : le nombre d'essais va de 1 à 100000, par exemple defie(ma_fonction, 5000)
+defie() : les valeurs possibles se donnent en intervalle ou en liste, par exemple defie(ma_fonction, 1..100)
+defie() : les valeurs possibles se donnent en intervalle ou en liste, par exemple defie(ma_fonction, 1..100)
+defie() : « f » a 1 paramètre(s), mais tu as donné 2 intervalle(s) ou liste(s)
+defie() ne sait pas tester une fonction qui pose des questions avec demand()
+[31m✘ boucle : cassée à l'essai n° 1, avec boucle(0)[0m
+  ligne 5 : programme trop long — boucle infinie ?
+defie() ne peut pas se lancer pendant un autre défi
+500500
+✘ Erreur Larkhré (ligne 21) : defie() demande au moins 1 argument(s), reçu 0
+
+— Le film juste avant l'erreur :
+   ligne 19 : total = 495510
+   ligne 19 : total = 496506
+   ligne 19 : total = 497503
+   ligne 19 : total = 498501
+   ligne 19 : total = 499500
+   ligne 19 : total = 500500

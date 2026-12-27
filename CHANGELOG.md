@@ -1,5 +1,18 @@
 # Historique des versions
 
+## 12 — Défie ton code (décembre 2026)
+- **`defie(ma_fonction)`** : Larkhré appelle ta fonction avec 1000 valeurs pour casser tes promesses (`promet`).
+  S'il y arrive, il cherche ensuite le cas le plus simple : « cassée avec age(7064)… le cas le plus simple : age(2027) ».
+- **`defie(ma_fonction, 1900..2026)`** : tu donnes les valeurs possibles, un intervalle ou une liste par paramètre.
+  S'il y en a peu, Larkhré les essaie **toutes**.
+- **`defie(ma_fonction, 5000)`** ou **`defie(ma_fonction, 5000, 0..10, 0..10)`** : choisir le nombre d'essais (100000 au plus).
+- `defie` renvoie `vrai` ou `faux`. Pendant le défi, `vox` se tait, et les variables du programme sont remises en place après.
+- Avec `graine(n)`, le défi est le même à chaque fois, et le même sur les deux moteurs.
+- **Corrigé** : `0.1 + 0.2` s'affichait `0.30000000000000004` avec `pip install larkhre`, mais `0.3` dans le playground.
+  Les deux affichent maintenant `0.3` (10 décimales au plus). C'est `defie` qui a révélé cette différence.
+- Pas encore disponible dans les programmes traduits en Python (`--traduire`).
+- Tests : 74 programmes vérifiés sur les deux moteurs.
+
 ## 11.9 — Les promesses (décembre 2026)
 - **`promet condition`** : tu écris ce qui doit toujours être vrai. Si c'est faux, le programme s'arrête et
   l'erreur dit quoi, avec quelles valeurs et dans quel appel :
