@@ -30,6 +30,7 @@ summary{cursor:pointer;font-weight:700;color:#8f5313;padding:6px 0}
 summary:focus-visible{outline:3px solid #8f5313;outline-offset:3px}
 details p{margin-top:6px}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.bloc{display:block;white-space:pre;background:#243029;color:#eeeee6;border-radius:6px;padding:12px 14px;margin-top:10px}
 .mots{margin-top:8px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}
 dt{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:#e9c48f}
@@ -53,7 +54,9 @@ dd{margin:0}
   <section class="carte">
     <p class="niv">Niveau 1</p><h2>Répare l'âge</h2><p>Né en 3000, tu aurais -973 ans. Corrige la fonction pour que l'âge ne soit jamais négatif.</p>
     <a class="cta" href="code/#code=IyBOSVZFQVUgMSA6IHLDqXBhcmUgbCfDomdlCiMgUGVyc29ubmUgbidhIHVuIMOiZ2UgbsOpZ2F0aWYuIENoYW5nZSBsYSBmb25jdGlvbiwgZ2FyZGUgbGEgcHJvbWVzc2UuCgpmb25rIGFnZShuYWlzc2FuY2UpIHsKICAgIGxheiBhID0gMjAyNyAtIG5haXNzYW5jZQogICAgcHJvbWV0IGEgPj0gMAogICAgcmVuZCBhCn0KCmRlZmllKGFnZSkK">Jouer le niveau 1</a>
-    <details><summary>Un indice</summary><p>Que doit répondre la fonction si la personne n'est pas encore née ?</p></details><details><summary>Encore un indice</summary><p>Juste avant <b>promet</b>, ajoute un <code>kan</code> : si <code>a</code> est plus petit que 0, alors <code>a</code> devient 0. La forme, c'est <code>kan … { … }</code></p></details>
+    <details><summary>Un indice</summary><p>Que doit répondre la fonction si la personne n'est pas encore née ?</p></details><details><summary>Encore un indice</summary><p>Ajoute ces trois lignes juste avant <b>promet</b>, et remplace les ?? par un nombre :<code class="bloc">kan a &lt; 0 {
+    a = ??
+}</code></p></details>
   </section>
   <section class="carte">
     <p class="niv">Niveau 2</p><h2>Le plus grand des trois</h2><p>Le code a l'air juste. Larkhré le casse quand même. Trouve pourquoi.</p>
