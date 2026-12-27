@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le défi Larkhré : écris du code que Larkhré n'arrive pas à casser</title>
+<meta name="description" content="Trois niveaux, gratuit, en français, sur ton téléphone. Larkhré attaque ton code avec 1000 valeurs. Est-ce qu'il tient ?">
+<meta property="og:title" content="Le défi Larkhré">
+<meta property="og:description" content="Écris du code que Larkhré n'arrive pas à casser.">
+<meta property="og:image" content="https://larkhre.github.io/baobab.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#2b2119;color:#f6ecdb;font:18px/1.5 'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif}
+header{background:linear-gradient(rgba(43,33,25,.35),#2b2119),url(baobab.webp) 50% 40%/cover;padding:calc(env(safe-area-inset-top,0px) + 64px) 22px 40px}
+main,header div{max-width:620px;margin:0 auto}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.1}
+h1{font-size:clamp(2.1rem,9vw,3.4rem);text-shadow:0 2px 14px rgba(0,0,0,.6);text-wrap:balance}
+header p{margin-top:16px;font-size:1.12rem;max-width:34ch;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+main{padding:0 22px calc(env(safe-area-inset-bottom,0px) + 48px)}
+.carte{background:#f6ecdb;color:#2b2119;border-radius:10px;padding:22px;margin-top:18px}
+.niv{color:#8f5313;font-weight:700}
+h2{font-size:1.6rem;margin:2px 0 8px}
+.cta{display:block;text-align:center;margin-top:18px;padding:15px;border-radius:8px;background:#8f5313;color:#fff;font-weight:700;text-decoration:none}
+.cta:focus-visible,.fin a:focus-visible{outline:3px solid #d8b784;outline-offset:3px}
+.regles{margin-top:32px}
+.regles li{margin:8px 0}
+.fin{margin-top:28px}
+.fin a{color:#e9c48f}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Écris du code que Larkhré n'arrive pas à casser</h1>
+  <p>Larkhré attaque ta fonction avec 1000 valeurs. S'il trouve une faille, il te montre le cas le plus simple.</p>
+</div></header>
+<main>
+  <section class="carte">
+    <p class="niv">Niveau 1</p><h2>Répare l'âge</h2><p>Né en 3000, tu aurais -973 ans. Corrige la fonction pour que l'âge ne soit jamais négatif.</p>
+    <a class="cta" href="code/#code=IyBOSVZFQVUgMSA6IHLDqXBhcmUgbCfDomdlCiMgUGVyc29ubmUgbidhIHVuIMOiZ2UgbsOpZ2F0aWYuIENoYW5nZSBsYSBmb25jdGlvbiwgZ2FyZGUgbGEgcHJvbWVzc2UuCgpmb25rIGFnZShuYWlzc2FuY2UpIHsKICAgIGxheiBhID0gMjAyNyAtIG5haXNzYW5jZQogICAgcHJvbWV0IGEgPj0gMAogICAgcmVuZCBhCn0KCmRlZmllKGFnZSkK">Jouer le niveau 1</a>
+  </section>
+  <section class="carte">
+    <p class="niv">Niveau 2</p><h2>Le plus grand des trois</h2><p>Le code a l'air juste. Larkhré le casse quand même. Trouve pourquoi.</p>
+    <a class="cta" href="code/#code=IyBOSVZFQVUgMiA6IGxlIHBsdXMgZ3JhbmQgZGVzIHRyb2lzCiMgw4dhIGEgbCdhaXIganVzdGUuLi4gbWFpcyBpbCB5IGEgdW4gcGnDqGdlLiBHYXJkZSBsZXMgdHJvaXMgcHJvbWVzc2VzLgoKZm9uayBwbHVzX2dyYW5kKGEsIGIsIGMpIHsKICAgIGxheiBtID0gYQogICAga2FuIGIgPiBtIHsKICAgICAgICBtID0gYgogICAgfSBzaW5vbiBrYW4gYyA-IG0gewogICAgICAgIG0gPSBjCiAgICB9CiAgICBwcm9tZXQgbSA-PSBhCiAgICBwcm9tZXQgbSA-PSBiCiAgICBwcm9tZXQgbSA-PSBjCiAgICByZW5kIG0KfQoKZGVmaWUocGx1c19ncmFuZCkK">Jouer le niveau 2</a>
+  </section>
+  <section class="carte">
+    <p class="niv">Niveau 3</p><h2>Cache un bug</h2><p>On inverse les rôles : laisse un bug dans la fonction, mais que Larkhré ne le trouve pas.</p>
+    <a class="cta" href="code/#code=IyBOSVZFQVUgMyA6IGNhY2hlIHVuIGJ1ZwojIEljaSBMYXJraHLDqSB0cm91dmUgbGUgYnVnLiBDYWNoZS1sZSBtaWV1eCBxdWUgw6dhICEKCmZvbmsgZG91YmxlKG4pIHsKICAgIGxheiByID0gbiAqIDIKICAgIGthbiBuID4gNTAwIHsKICAgICAgICByID0gMAogICAgfQogICAgcHJvbWV0IHIgPT0gbiAqIDIKICAgIHJlbmQgcgp9CgpkZWZpZShkb3VibGUpCg">Jouer le niveau 3</a>
+  </section>
+  <div class="regles">
+    <h2>Les règles</h2>
+    <ul>
+      <li>Appuie sur <b>Exécuter</b> : Larkhré attaque.</li>
+      <li>Change la fonction, mais garde les lignes <b>promet</b>.</li>
+      <li>Tu as gagné quand tu lis « toutes les promesses sont tenues ».</li>
+      <li>Bouton <b>Partager</b> : envoie ton code à un ami, et laisse-le chercher.</li>
+    </ul>
+  </div>
+  <p class="fin">Gratuit, rien à installer. Tu débutes ? <a href="code/">Commence par l'École</a>.</p>
+</main>
+</body>
+</html>
