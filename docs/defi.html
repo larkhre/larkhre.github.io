@@ -25,6 +25,15 @@ main{padding:0 22px calc(env(safe-area-inset-bottom,0px) + 48px)}
 h2{font-size:1.6rem;margin:2px 0 8px}
 .cta{display:block;text-align:center;margin-top:18px;padding:15px;border-radius:8px;background:#8f5313;color:#fff;font-weight:700;text-decoration:none}
 .cta:focus-visible,.fin a:focus-visible{outline:3px solid #d8b784;outline-offset:3px}
+details{margin-top:12px;border-top:1px solid #d9c7a8;padding-top:12px}
+summary{cursor:pointer;font-weight:700;color:#8f5313;padding:6px 0}
+summary:focus-visible{outline:3px solid #8f5313;outline-offset:3px}
+details p{margin-top:6px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.mots{margin-top:8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}
+dt{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:#e9c48f}
+dd{margin:0}
 .regles{margin-top:32px}
 .regles li{margin:8px 0}
 .fin{margin-top:28px}
@@ -37,23 +46,30 @@ h2{font-size:1.6rem;margin:2px 0 8px}
   <p>Larkhré attaque ta fonction avec 1000 valeurs. S'il trouve une faille, il te montre le cas le plus simple.</p>
 </div></header>
 <main>
+  <div class="mots">
+    <h2>Cinq mots pour jouer</h2>
+    <dl><dt>fonk</dt><dd>une fonction, un petit travail à faire</dd><dt>laz</dt><dd>une boîte où l'on range une valeur</dd><dt>kan</dt><dd>si</dd><dt>rend</dt><dd>donne la réponse</dd><dt>promet</dt><dd>ce qui doit toujours être vrai</dd></dl>
+  </div>
   <section class="carte">
     <p class="niv">Niveau 1</p><h2>Répare l'âge</h2><p>Né en 3000, tu aurais -973 ans. Corrige la fonction pour que l'âge ne soit jamais négatif.</p>
     <a class="cta" href="code/#code=IyBOSVZFQVUgMSA6IHLDqXBhcmUgbCfDomdlCiMgUGVyc29ubmUgbidhIHVuIMOiZ2UgbsOpZ2F0aWYuIENoYW5nZSBsYSBmb25jdGlvbiwgZ2FyZGUgbGEgcHJvbWVzc2UuCgpmb25rIGFnZShuYWlzc2FuY2UpIHsKICAgIGxheiBhID0gMjAyNyAtIG5haXNzYW5jZQogICAgcHJvbWV0IGEgPj0gMAogICAgcmVuZCBhCn0KCmRlZmllKGFnZSkK">Jouer le niveau 1</a>
+    <details><summary>Un indice</summary><p>Que doit répondre la fonction si la personne n'est pas encore née ?</p></details><details><summary>Encore un indice</summary><p>Juste avant <b>promet</b>, ajoute un <code>kan</code> : si <code>a</code> est plus petit que 0, alors <code>a</code> devient 0. La forme, c'est <code>kan … { … }</code></p></details>
   </section>
   <section class="carte">
     <p class="niv">Niveau 2</p><h2>Le plus grand des trois</h2><p>Le code a l'air juste. Larkhré le casse quand même. Trouve pourquoi.</p>
-    <a class="cta" href="code/#code=IyBOSVZFQVUgMiA6IGxlIHBsdXMgZ3JhbmQgZGVzIHRyb2lzCiMgw4dhIGEgbCdhaXIganVzdGUuLi4gbWFpcyBpbCB5IGEgdW4gcGnDqGdlLiBHYXJkZSBsZXMgdHJvaXMgcHJvbWVzc2VzLgoKZm9uayBwbHVzX2dyYW5kKGEsIGIsIGMpIHsKICAgIGxheiBtID0gYQogICAga2FuIGIgPiBtIHsKICAgICAgICBtID0gYgogICAgfSBzaW5vbiBrYW4gYyA-IG0gewogICAgICAgIG0gPSBjCiAgICB9CiAgICBwcm9tZXQgbSA-PSBhCiAgICBwcm9tZXQgbSA-PSBiCiAgICBwcm9tZXQgbSA-PSBjCiAgICByZW5kIG0KfQoKZGVmaWUocGx1c19ncmFuZCkK">Jouer le niveau 2</a>
+    <a class="cta" href="code/#code=IyBOSVZFQVUgMiA6IGxlIHBsdXMgZ3JhbmQgZGVzIHRyb2lzCiMgw4dhIGEgbCdhaXIganVzdGUuLi4gbWFpcyBpbCB5IGEgdW4gcGnDqGdlLiBSw6lwYXJlIGxlIGNvZGUsIHBhcyBsZXMgcHJvbWVzc2VzLgoKZm9uayBwbHVzX2dyYW5kKGEsIGIsIGMpIHsKICAgIGxheiBtID0gYQogICAga2FuIGIgPiBtIHsKICAgICAgICBtID0gYgogICAgfSBzaW5vbiBrYW4gYyA-IG0gewogICAgICAgIG0gPSBjCiAgICB9CiAgICBwcm9tZXQgbSA-PSBhCiAgICBwcm9tZXQgbSA-PSBiCiAgICBwcm9tZXQgbSA-PSBjCiAgICByZW5kIG0KfQoKZGVmaWUocGx1c19ncmFuZCkK">Jouer le niveau 2</a>
+    <details><summary>Un indice</summary><p>Trois colis : 0 kg, 1 kg et 2 kg. Tu cherches le plus lourd. Tu prends le premier, tu le compares au deuxième, tu gardes le plus lourd… et le troisième, qui le regarde ?</p></details><details><summary>Encore un indice</summary><p><code>sinon</code> veut dire « seulement si le premier <code>kan</code> était faux ». Est-ce que c'est ce que tu veux ici ?</p></details>
   </section>
   <section class="carte">
     <p class="niv">Niveau 3</p><h2>Cache un bug</h2><p>On inverse les rôles : laisse un bug dans la fonction, mais que Larkhré ne le trouve pas.</p>
     <a class="cta" href="code/#code=IyBOSVZFQVUgMyA6IGNhY2hlIHVuIGJ1ZwojIEljaSBMYXJraHLDqSB0cm91dmUgbGUgYnVnLiBDYWNoZS1sZSBtaWV1eCBxdWUgw6dhICEKCmZvbmsgZG91YmxlKG4pIHsKICAgIGxheiByID0gbiAqIDIKICAgIGthbiBuID4gNTAwIHsKICAgICAgICByID0gMAogICAgfQogICAgcHJvbWV0IHIgPT0gbiAqIDIKICAgIHJlbmQgcgp9CgpkZWZpZShkb3VibGUpCg">Jouer le niveau 3</a>
+    <details><summary>Un indice</summary><p>Regarde les nombres que Larkhré essaie. Ils sont plutôt petits ou plutôt grands ?</p></details><details><summary>Encore un indice</summary><p>Il ne fait que 1000 essais. Mets ton bug là où il a très peu de chances de passer.</p></details>
   </section>
   <div class="regles">
     <h2>Les règles</h2>
     <ul>
       <li>Appuie sur <b>Exécuter</b> : Larkhré attaque.</li>
-      <li>Change la fonction, mais garde les lignes <b>promet</b>.</li>
+      <li><b>Ne touche pas aux lignes « promet ».</b> Si tu changes la promesse, l'alarme ne sonne plus, mais le bug est toujours là.</li>
       <li>Tu as gagné quand tu lis « toutes les promesses sont tenues ».</li>
       <li>Bouton <b>Partager</b> : envoie ton code à un ami, et laisse-le chercher.</li>
     </ul>
