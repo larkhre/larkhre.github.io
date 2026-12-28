@@ -27,14 +27,14 @@ form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bott
 textarea{width:100%;min-height:290px;border:1px solid #b9a688;border-radius:8px;background:var(--papier);padding:12px;font:15px/1.5 var(--code);white-space:pre;overflow:auto;resize:vertical}
 .rang{display:flex;gap:8px;flex-wrap:wrap}#sortie{background:var(--ardoise);color:var(--craie);border-radius:8px;padding:12px;font:15px/1.5 var(--code);white-space:pre-wrap;margin:0;min-height:52px;overflow-wrap:anywhere}
 </style></head><body><div class="app">
-<header><button id="retour" hidden aria-label="Retour">←</button><h1 id="titre">Larkhré Messages</h1><button id="robot" hidden>Robot</button></header>
+<header><button id="retour" hidden aria-label="Retour">←</button><h1 id="titre">Larkhré Messages</h1><button id="robot" hidden>Réglages</button></header>
 <div class="oreille" id="bande" hidden><p id="etat" role="status">L’oreille est fermée.</p><button id="ecoute" aria-pressed="false">Écouter</button></div>
 <div class="barre"><i id="prog"></i></div>
 <section class="vue" id="v-nom" hidden><div class="page"><h2>Comment tu t’appelles ?</h2><p>Ce nom part avec tes messages.</p><input id="nom" maxlength="14" autocomplete="off" aria-label="Ton nom"><button class="fort" id="nomok">Commencer</button></div></section>
-<section class="vue" id="v-liste" hidden><div id="groupes"></div><p class="note">Ça marche sans internet, entre téléphones proches : l’un chante le message, l’autre l’écoute. Monte le son et rapproche-les.</p><p class="note">Tout téléphone proche qui écoute peut lire. N’envoie jamais de mot de passe ni de secret.</p><p class="note"><button class="doux" id="vtest">Tester mon micro</button></p></section>
+<section class="vue" id="v-liste" hidden><div id="groupes"></div><p class="note">Ça marche sans internet, entre téléphones proches : l’un chante le message, l’autre l’écoute. Monte le son et rapproche-les.</p><p class="note">Sans phrase secrète, tout téléphone proche qui écoute peut lire. Tu peux en mettre une dans Réglages.</p><p class="note">Message reçu ? Appuie sur Relayer : ton téléphone le rechante au suivant. De proche en proche, il va plus loin.</p><p class="note"><button class="doux" id="voix" aria-pressed="false">Lire tout seul : non</button> <button class="doux" id="vtest">Tester mon micro</button></p></section>
 <section class="vue" id="v-test" hidden><div class="page"><h2>Test du micro</h2><p>Appuie sur Écouter, puis fais chanter l’autre appareil juste à côté.</p><p>Son entendu : <b id="niv">–</b></p><p>Chant reconnu : <b id="rec">–</b></p><button class="fort" id="chtest">Chanter un test</button><button class="doux" id="enr">Enregistrer 12 secondes</button><p>L’enregistrement reste sur ton appareil, dans les téléchargements. Il contient tout ce que le micro entend, les voix aussi.</p></div></section>
 <section class="vue" id="v-fil" hidden><div id="fil" aria-live="polite"></div><form id="envoi"><input id="texte" placeholder="Ton message" autocomplete="off" aria-label="Ton message"><button class="fort" id="envoyer">Chanter</button></form></section>
-<section class="vue" id="v-robot" hidden><div class="page"><h2>Le robot du groupe</h2><p>Il lit chaque message et répond sur ton téléphone. Il connaît <b>message</b>, <b>auteur</b>, <b>mot</b>, <b>valeur</b> et <b>releve("pluie")</b>.</p><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code du robot"></textarea><label for="test">Un message pour l’essayer</label><input id="test" autocomplete="off"><div class="rang"><button class="fort" id="essayer">Essayer</button><button class="doux" id="garder">Garder</button><button class="doux" id="origine">Robot d’origine</button></div><pre id="sortie"></pre><button class="doux" id="vider">Effacer les messages du groupe</button></div></section>
+<section class="vue" id="v-robot" hidden><div class="page"><h2>Le robot du groupe</h2><p>Il lit chaque message et répond sur ton téléphone. Il connaît <b>message</b>, <b>auteur</b>, <b>mot</b>, <b>valeur</b> et <b>releve("pluie")</b>.</p><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code du robot"></textarea><label for="test">Un message pour l’essayer</label><input id="test" autocomplete="off"><div class="rang"><button class="fort" id="essayer">Essayer</button><button class="doux" id="garder">Garder</button><button class="doux" id="origine">Robot d’origine</button></div><pre id="sortie"></pre><h2>Le secret du groupe</h2><p id="secetat"></p><p>Choisissez ensemble une phrase et dites-la de vive voix. Seuls les téléphones qui l’ont pourront lire.</p><input id="phrase" maxlength="80" autocomplete="off" autocapitalize="off" aria-label="Phrase secrète" placeholder="Au moins 4 mots"><div class="rang"><button class="fort" id="secok">Mettre le secret</button><button class="doux" id="secnon">Enlever</button></div><p>Prends 4 mots sans rapport entre eux. Un mot simple se devine.</p><button class="doux" id="vider">Effacer les messages du groupe</button></div></section>
 </div>
 <script>
 /* ============================================================
@@ -2731,7 +2731,7 @@ const Modem = (function () {
   const parite = (n) => Math.min(60, 8 + 2 * Math.ceil(n / 5));
 
   function octets(texte) {
-    let u = Array.from(new TextEncoder().encode(texte));
+    let u = Array.from(typeof texte === 'string' ? new TextEncoder().encode(texte) : texte);
     if (u.length > MAX) throw new Error('trop long');
     const c = crc(u), d = u.concat([c >> 8, c & 255]);
     return APPEL.concat(protege([u.length], NT), protege(d, parite(u.length)));
@@ -2796,7 +2796,7 @@ const Modem = (function () {
           const v = []; for (let k = 0; k < nb; k++) v.push(this.lit(d + k * S)); this.lec = null;
           const r = repare(v, parite(l.n)), u = r && r.slice(0, -2);
           if (!r || crc(u) !== (r[r.length - 2] << 8 | r[r.length - 1])) { this.etat('rate'); return; }
-          this.etat('ok'); this.msg(new TextDecoder().decode(new Uint8Array(u)));
+          this.etat('ok'); this.msg(new TextDecoder().decode(new Uint8Array(u)), new Uint8Array(u));
         }
       }
     }
@@ -2814,7 +2814,7 @@ kan mot == "pluie" ou mot == "puits" {
     laz total = 0
     pou n dan notes { total = total + n }
     vox("C'est noté,", auteur)
-    vox(mot, ":", taille(notes), "mesures")
+    vox("Mesure", mot, "numéro", taille(notes))
     vox("Moyenne :", arondi(total / taille(notes) * 10) / 10)
 }`},E:{nom:'L’École Larkhré',test:'voyage 27',robot:`# On écrit : voyage 27
 # pair : / 2     impair : * 3 + 1
@@ -2833,11 +2833,11 @@ kan mot == "voyage" et valeur != walu {
 }`}};
 let nom=lis('nom',''),ici=null,vue='',ctx=null,oreille=null,flux=null,noeud=null,ouverte=false,chante=false;
 const M={F:lis('F',[]),E:lis('E',[])},code=(g)=>lis('robot-'+g,G[g].robot);
-function montre(v){vue=v;for(const s of document.querySelectorAll('.vue'))s.hidden=s.id!=='v-'+v;$('bande').hidden=v==='nom';$('retour').hidden=v==='nom'||v==='liste';$('robot').hidden=v!=='fil';$('titre').textContent=ici&&v!=='liste'?G[ici].nom:'Larkhré Messages';
+function montre(v){vue=v;for(const s of document.querySelectorAll('.vue'))s.hidden=s.id!=='v-'+v;$('bande').hidden=v==='nom';$('retour').hidden=v==='nom'||v==='liste';$('robot').hidden=v!=='fil';$('titre').textContent=ici&&v!=='liste'?G[ici].nom+(lis('cle-'+ici,'')?' (secret)':''):'Larkhré Messages';
  if(v==='liste'){ici=null;$('groupes').replaceChildren(...Object.keys(G).map(g=>{const b=document.createElement('button'),d=M[g].at(-1);b.className='groupe';const t=document.createElement('b'),s=document.createElement('span');t.textContent=G[g].nom;s.textContent=d?(d.r?'Robot':d.a)+' : '+d.t:'Pas encore de message';b.append(t,s);b.onclick=()=>{ici=g;montre('fil')};return b}))}
- if(v==='fil')dessine();if(v==='robot'){$('code').value=code(ici);$('test').value=G[ici].test;$('sortie').textContent=''}}
+ if(v==='fil')dessine();if(v==='robot'){$('code').value=code(ici);$('test').value=G[ici].test;$('sortie').textContent='';secmontre()}}
 function dessine(){const f=$('fil');f.replaceChildren(...M[ici].map(m=>{const d=document.createElement('div');d.className='m'+(m.r?' robot':m.moi?' moi':'');const b=document.createElement('b');b.textContent=m.r?'Robot':m.a;const t=document.createElement('div');t.textContent=m.t;d.append(b,t);
- const s=document.createElement('small'),h=document.createElement('span');h.textContent=m.h;s.append(h);if('speechSynthesis' in window)s.append(bouton('Lire',()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.t);u.lang='fr-FR';speechSynthesis.speak(u)}));if(m.moi)s.append(bouton('Rechanter',()=>emet(ici,m.t)));if(!m.r)d.append(s);return d}));
+ const s=document.createElement('small'),h=document.createElement('span');h.textContent=m.h+(m.rel?' · relayé':'')+(m.sec?' · secret':'');s.append(h);if('speechSynthesis' in window)s.append(bouton('Lire',()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.t);u.lang='fr-FR';speechSynthesis.speak(u)}));s.append(bouton(m.moi?'Rechanter':'Relayer',()=>emet(ici,m.t,m.a,m.id)));if(!m.r)d.append(s);return d}));
  if(!M[ici].length){const p=document.createElement('p');p.className='note';p.textContent='Écris « '+G[ici].test+' » pour réveiller le robot.';f.append(p)}f.scrollTop=f.scrollHeight}
 function bouton(t,f){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b}
 function range(g,m){m.h=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});m.q=Date.now();M[g].push(m);M[g]=M[g].slice(-300);ecris(g,M[g]);if(vue==='fil'&&ici===g)dessine();if(vue==='liste')montre('liste')}
@@ -2848,12 +2848,24 @@ async function robot(g,a,t,source,avant){const n=note(t),tous=avant.concat([t]).
  const tete=['laz message = '+sur(t),'laz auteur = '+sur(a),'laz mot = '+sur(n?n[0]:t.trim().toLowerCase()),'laz valeur = '+(n?n[1]:'walu'),'laz noms_notes = ['+tous.map(x=>sur(x[0])).join(', ')+']','laz valeurs_notes = ['+tous.map(x=>x[1]).join(', ')+']','fonk releve(nom) {','laz l = []','laz i = 0','tanke i < taille(noms_notes) {','kan noms_notes[i] == minus(nom) { ajoute(l, valeurs_notes[i]) }','i = i + 1','}','rend l','}'];
  let o='';const fin=Date.now()+2500;const r=await Larkhre.run(tete.join('\n')+'\n'+source,{onPrint:(x)=>{if(o.length<1500)o+=x+'\n'},onInput:async()=>'',shouldStop:()=>Date.now()>fin});
  if(!r.ok)o+=r.stopped?'Le robot tournait trop longtemps, je l’ai arrêté.':String(r.error||'').replace(/ligne (\d+)/g,(_,k)=>'ligne '+Math.max(1,k-tete.length));return o.trim()}
-async function arrive(g,a,t,moi){const avant=M[g].filter(m=>!m.r).map(m=>m.t);range(g,{a,t,moi});const o=await robot(g,a,t,code(g),avant);if(o)range(g,{r:1,t:o})}
+const parle=(t)=>{if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';speechSynthesis.speak(u)};let voix=lis('voix',false);
+const cle=()=>Array.from({length:3},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+async function arrive(g,a,t,moi,id,rel,sec){const avant=M[g].filter(m=>!m.r).map(m=>m.t);range(g,{a,t,moi,id,rel,sec});if(voix&&!moi)parle(a+' dit : '+t);const o=await robot(g,a,t,code(g),avant);if(o){range(g,{r:1,t:o});if(voix&&!moi)parle(o)}}
 // ---- le son ----
 const etat=(t)=>$('etat').textContent=t,prog=(x)=>$('prog').style.width=100*x+'%';
 async function audio(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')await ctx.resume();return ctx}
 function neuve(){oreille=new Modem.Oreille(ctx.sampleRate,recu,(e,p)=>{if(e==='entend'){etat('J’entends un message…');prog(p)}else{prog(0);etat(e==='ok'?'Message reçu. J’écoute.':'Je n’ai pas tout compris. Demande de rechanter.')}})}
-function recu(brut){const p=brut.split(SEP);if(p.length<3||!G[p[0]])return;const g=p[0],a=p[1].slice(0,14)||'?',t=p.slice(2).join(' ');const d=M[g].filter(m=>!m.r).at(-1);if(d&&!d.moi&&d.a===a&&d.t===t&&Date.now()-d.q<60000)return;arrive(g,a,t,false)}
+// ---- secret : la phrase devient une clé (PBKDF2), le message est chiffré (AES-GCM) ----
+const cles={};
+async function fabrique(g,phrase){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(phrase.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ')),'PBKDF2',false,['deriveBits']);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('larkhre-messages-1-'+g),iterations:310000},k,256))))}
+async function clef(g){const b=lis('cle-'+g,'');if(!b)return null;if(!cles[g]||cles[g].b!==b)cles[g]={b,k:await crypto.subtle.importKey('raw',Uint8Array.from(atob(b),c=>c.charCodeAt(0)),'AES-GCM',false,['encrypt','decrypt'])};return cles[g].k}
+const regle_=(g,n)=>{const iv=new Uint8Array(12);iv.set(n);return{name:'AES-GCM',iv,tagLength:64,additionalData:new TextEncoder().encode(g)}};
+async function ferme_(g,texte){const k=await clef(g);if(!k)return texte;const n=crypto.getRandomValues(new Uint8Array(8)),c=new Uint8Array(await crypto.subtle.encrypt(regle_(g,n),k,new TextEncoder().encode(texte))),u=new Uint8Array(10+c.length);u[0]=1;u[1]=g.charCodeAt(0);u.set(n,2);u.set(c,10);return u}
+async function recu(brut,u){let sec=false;if(u[0]===1){const g=String.fromCharCode(u[1]);if(!G[g])return;const k=await clef(g);try{if(!k)throw 0;brut=new TextDecoder().decode(await crypto.subtle.decrypt(regle_(g,u.slice(2,10)),k,u.slice(10)));sec=true}catch(e){etat('Message secret pour '+G[g].nom+'. Ce téléphone n’a pas la bonne phrase.');return}}
+ const p=brut.split(SEP);if(p.length<4||!G[p[0]])return;const g=p[0],a=p[1].slice(0,14)||'?',id=p[2].slice(0,3),rel=p[2][3]==='r',t=p.slice(3).join(' ');if(!t)return;if(M[g].some(m=>!m.r&&m.id===id&&m.a===a)){etat('Message déjà reçu. J’écoute.');return}arrive(g,a,t,false,id,rel,sec)}
+function secmontre(t){const s=!!lis('cle-'+ici,'');$('secetat').textContent=t||(s?'Secret actif : tes messages partent chiffrés.':'Pas de secret : tout téléphone proche peut lire.');$('secnon').hidden=!s;$('phrase').value='';$('titre').textContent=G[ici].nom+(s?' (secret)':'')}
+$('secok').onclick=async()=>{const f=$('phrase').value.trim();if(!(window.crypto&&crypto.subtle)){secmontre('Ce navigateur ne sait pas chiffrer.');return}if(f.split(/\s+/).length<4||f.length<14){$('secetat').textContent='Trop facile à deviner : mets au moins 4 mots.';return}$('secetat').textContent='Je fabrique la clé…';const g=ici;ecris('cle-'+g,await fabrique(g,f));secmontre()};
+$('secnon').onclick=()=>{ecris('cle-'+ici,'');secmontre()};
 let fort_=0,prise=null,nbp=0;
 function mesure(x){let a=0;for(const v of x)a+=v*v;fort_=Math.max(fort_*.8,Math.sqrt(a/x.length));if(prise){prise.push(x.slice());nbp+=x.length;if(nbp>=12*ctx.sampleRate)rends()}
  if(vue==='test'){$('niv').textContent=fort_<.0005?'rien du tout':fort_<.004?'faible':fort_<.03?'bien':'fort';$('niv').textContent+=' ('+Math.round(20*Math.log10(fort_+1e-6))+' dB)';$('rec').textContent=Math.round(100*(oreille.vu||0))+' % (il faut 30)'}}
@@ -2862,12 +2874,12 @@ $('enr').onclick=()=>{if(!ouverte){etat('Appuie d’abord sur Écouter.');return
 async function ouvre(){try{await audio();flux=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){etat('Le micro est refusé. Autorise-le dans ton navigateur, puis réessaie.');return}
  neuve();const s=ctx.createMediaStreamSource(flux);noeud=ctx.createScriptProcessor(4096,1,1);noeud.onaudioprocess=(e)=>{const x=e.inputBuffer.getChannelData(0);mesure(x);if(!chante)oreille.entend(x)};s.connect(noeud);noeud.connect(ctx.destination);ouverte=true;$('ecoute').textContent='Arrêter';$('ecoute').setAttribute('aria-pressed','true');etat('J’écoute. Garde l’écran allumé.');try{window.verrou=await navigator.wakeLock.request('screen')}catch(e){}}
 function ferme(){flux.getTracks().forEach(t=>t.stop());noeud.disconnect();ouverte=false;prog(0);$('ecoute').textContent='Écouter';$('ecoute').setAttribute('aria-pressed','false');etat('L’oreille est fermée.');try{window.verrou.release()}catch(e){}}
-async function emet(g,t){if(chante)return;chante=true;$('envoyer').disabled=true;const brut=g+SEP+nom+SEP+t,rouvre=ouverte;if(rouvre){ferme();await new Promise(r=>setTimeout(r,350))}await audio();const x=Modem.chante(brut,ctx.sampleRate),b=ctx.createBuffer(1,x.length,ctx.sampleRate);b.getChannelData(0).set(x);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);const t0=ctx.currentTime;etat('Je chante le message…');const h=setInterval(()=>prog(Math.min(1,(ctx.currentTime-t0)/b.duration)),80);
+async function emet(g,t,a=nom,id=cle()){if(chante)return;chante=true;$('envoyer').disabled=true;const brut=g+SEP+a+SEP+id+(a!==nom?'r':'')+SEP+t,rouvre=ouverte;if(rouvre){ferme();await new Promise(r=>setTimeout(r,350))}await audio();const x=Modem.chante(await ferme_(g,brut),ctx.sampleRate),b=ctx.createBuffer(1,x.length,ctx.sampleRate);b.getChannelData(0).set(x);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);const t0=ctx.currentTime;etat('Je chante le message…');const h=setInterval(()=>prog(Math.min(1,(ctx.currentTime-t0)/b.duration)),80);
  s.onended=()=>{clearInterval(h);prog(0);etat('Message chanté.');$('envoyer').disabled=false;setTimeout(async()=>{chante=false;if(rouvre)await ouvre()},250)};s.start()}
 $('ecoute').onclick=()=>chante?0:ouverte?ferme():ouvre();
-$('envoi').onsubmit=(e)=>{e.preventDefault();const t=$('texte').value.trim();if(!t||chante)return;const trop=Modem.taille(ici+SEP+nom+SEP+t)-Modem.MAX;if(trop>0){etat('Message trop long : enlève environ '+trop+' lettres.');return}$('texte').value='';const g=ici;emet(g,t);arrive(g,nom,t,true)};
+$('envoi').onsubmit=(e)=>{e.preventDefault();const t=$('texte').value.trim();if(!t||chante)return;const trop=Modem.taille(ici+SEP+nom+SEP+'ABCr'+SEP+t)+(lis('cle-'+ici,'')?18:0)-Modem.MAX;if(trop>0){etat('Message trop long : enlève environ '+trop+' lettres.');return}$('texte').value='';const g=ici,id=cle();emet(g,t,nom,id);arrive(g,nom,t,true,id,false,!!lis('cle-'+g,''))};
 $('nomok').onclick=()=>{const n=$('nom').value.replace(/[\x00-\x1f]/g,'').trim();if(!n){$('nom').focus();return}nom=n;ecris('nom',n);montre('liste')};$('nom').onkeydown=(e)=>{if(e.key==='Enter')$('nomok').click()};
-$('retour').onclick=()=>montre(vue==='robot'?'fil':'liste');$('vtest').onclick=()=>montre('test');$('chtest').onclick=()=>emet('F','test '+new Date().getSeconds());$('robot').onclick=()=>montre('robot');
+$('retour').onclick=()=>montre(vue==='robot'?'fil':'liste');const mv=()=>{$('voix').textContent='Lire tout seul : '+(voix?'oui':'non');$('voix').setAttribute('aria-pressed',voix)};mv();$('voix').onclick=()=>{voix=!voix;ecris('voix',voix);mv();if(voix)parle('Je lirai les messages.')};$('vtest').onclick=()=>montre('test');$('chtest').onclick=()=>emet('F','test '+new Date().getSeconds());$('robot').onclick=()=>montre('robot');
 $('essayer').onclick=async()=>{$('sortie').textContent=await robot(ici,nom,$('test').value,$('code').value,M[ici].filter(m=>!m.r).map(m=>m.t))||'(le robot se tait)'};
 $('garder').onclick=()=>{ecris('robot-'+ici,$('code').value);$('sortie').textContent='Robot gardé.'};$('origine').onclick=()=>{$('code').value=G[ici].robot;$('sortie').textContent='Appuie sur Garder pour le remettre.'};
 let sureV=0;$('vider').onclick=()=>{if(Date.now()-sureV<5000){M[ici]=[];ecris(ici,[]);sureV=0;$('vider').textContent='Messages effacés'}else{sureV=Date.now();$('vider').textContent='Appuie encore pour tout effacer';setTimeout(()=>{$('vider').textContent='Effacer les messages du groupe'},5000)}};
