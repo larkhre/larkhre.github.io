@@ -31,9 +31,9 @@ textarea{width:100%;min-height:290px;border:1px solid #b9a688;border-radius:8px;
 <div class="oreille" id="bande" hidden><p id="etat" role="status">L’oreille est fermée.</p><button id="ecoute" aria-pressed="false">Écouter</button></div>
 <div class="barre"><i id="prog"></i></div>
 <section class="vue" id="v-nom" hidden><div class="page"><h2>Comment tu t’appelles ?</h2><p>Ce nom part avec tes messages.</p><input id="nom" maxlength="14" autocomplete="off" aria-label="Ton nom"><button class="fort" id="nomok">Commencer</button></div></section>
-<section class="vue" id="v-liste" hidden><div id="groupes"></div><p class="note">Ça marche sans internet, entre téléphones proches : l’un chante le message, l’autre l’écoute. Monte le son et rapproche-les.</p><p class="note">Sans phrase secrète, tout téléphone proche qui écoute peut lire. Tu peux en mettre une dans Réglages.</p><p class="note">Message reçu ? Appuie sur Relayer : ton téléphone le rechante au suivant. De proche en proche, il va plus loin.</p><p class="note"><button class="doux" id="voix" aria-pressed="false">Lire tout seul : non</button> <button class="doux" id="vtest">Tester mon micro</button></p></section>
+<section class="vue" id="v-liste" hidden><div id="groupes"></div><p class="note">Ça marche sans internet, entre téléphones proches : l’un chante le message, l’autre l’écoute. Monte le son. À côté du message, choisis <b>Près</b> dans la même pièce, ou <b>Loin</b> : plus lent, mais il porte plus loin.</p><p class="note">Sans phrase secrète, tout téléphone proche qui écoute peut lire. Tu peux en mettre une dans Réglages.</p><p class="note">Message reçu ? Appuie sur Relayer : ton téléphone le rechante au suivant. De proche en proche, il va plus loin.</p><p class="note"><button class="doux" id="voix" aria-pressed="false">Lire tout seul : non</button> <button class="doux" id="vtest">Tester mon micro</button></p></section>
 <section class="vue" id="v-test" hidden><div class="page"><h2>Test du micro</h2><p>Appuie sur Écouter, puis fais chanter l’autre appareil juste à côté.</p><p>Son entendu : <b id="niv">–</b></p><p>Chant reconnu : <b id="rec">–</b></p><button class="fort" id="chtest">Chanter un test</button><button class="doux" id="enr">Enregistrer 12 secondes</button><p>L’enregistrement reste sur ton appareil, dans les téléchargements. Il contient tout ce que le micro entend, les voix aussi.</p></div></section>
-<section class="vue" id="v-fil" hidden><div id="fil" aria-live="polite"></div><form id="envoi"><input id="texte" placeholder="Ton message" autocomplete="off" aria-label="Ton message"><button class="fort" id="envoyer">Chanter</button></form></section>
+<section class="vue" id="v-fil" hidden><div id="fil" aria-live="polite"></div><form id="envoi"><button type="button" class="doux" id="portee" aria-label="Portée du chant"></button><input id="texte" placeholder="Ton message" autocomplete="off" aria-label="Ton message"><button class="fort" id="envoyer">Chanter</button></form></section>
 <section class="vue" id="v-robot" hidden><div class="page"><h2>Le robot du groupe</h2><p>Il lit chaque message et répond sur ton téléphone. Il connaît <b>message</b>, <b>auteur</b>, <b>mot</b>, <b>valeur</b> et <b>releve("pluie")</b>.</p><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code du robot"></textarea><label for="test">Un message pour l’essayer</label><input id="test" autocomplete="off"><div class="rang"><button class="fort" id="essayer">Essayer</button><button class="doux" id="garder">Garder</button><button class="doux" id="origine">Robot d’origine</button></div><pre id="sortie"></pre><h2>Le secret du groupe</h2><p id="secetat"></p><p>Choisissez ensemble une phrase et dites-la de vive voix. Seuls les téléphones qui l’ont pourront lire.</p><input id="phrase" maxlength="80" autocomplete="off" autocapitalize="off" aria-label="Phrase secrète" placeholder="Au moins 4 mots"><div class="rang"><button class="fort" id="secok">Mettre le secret</button><button class="doux" id="secnon">Enlever</button></div><p>Prends 4 mots sans rapport entre eux. Un mot simple se devine.</p><button class="doux" id="vider">Effacer les messages du groupe</button></div></section>
 </div>
 <script>
@@ -2724,82 +2724,85 @@ const Modem = (function () {
   }
   const crc = (a) => { let c = 0xffff; for (const b of a) { c ^= b << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1 ^ 0x1021) & 0xffff : c << 1 & 0xffff; } return c; };
 
-  // ---- réglages du chant : deux notes à la fois, un octet par battement ----
-  const T = 0.08, HOP = 0.01, PAS = 93.75, BAS = 1500, HAUT = 3187.5, MAX = 150, NT = 4;
-  const F = []; for (let i = 0; i < 16; i++) F.push(BAS + i * PAS); for (let i = 0; i < 16; i++) F.push(HAUT + i * PAS);
-  const APPEL = [0x0f, 0xf0, 0x3c, 0xc3, 0x5a, 0xa5, 0x1e, 0x87];
+  // ---- deux façons de chanter ----
+  // près : deux notes courtes à la fois. loin : une seule note, plus longue et plus forte.
+  const MAX = 150, NT = 4, PAS = 93.75, S = 8;
   const parite = (n) => Math.min(60, 8 + 2 * Math.ceil(n / 5));
+  const MODES = {
+    pres: { T: 0.08, W: 0.052, bases: [1500, 3187.5], amp: 0.42, seuil: 0.3, appel: [0, 15, 15, 0, 3, 12, 12, 3, 5, 10, 10, 5, 1, 14, 8, 7] },
+    loin: { T: 0.16, W: 0.12, bases: [2062.5], amp: 0.9, seuil: 0.38, appel: [0, 15, 4, 11, 7, 2, 13, 8, 1, 14, 5, 10] }
+  };
+  for (const m in MODES) { const c = MODES[m]; c.nom = m; c.G = c.bases.length; c.hop = c.T / S; c.F = []; for (const b of c.bases) for (let i = 0; i < 16; i++) c.F.push(b + i * PAS); c.na = c.appel.length / c.G; c.po = 2 / c.G; }
 
   function octets(texte) {
-    let u = Array.from(typeof texte === 'string' ? new TextEncoder().encode(texte) : texte);
+    const u = Array.from(typeof texte === 'string' ? new TextEncoder().encode(texte) : texte);
     if (u.length > MAX) throw new Error('trop long');
     const c = crc(u), d = u.concat([c >> 8, c & 255]);
-    return APPEL.concat(protege([u.length], NT), protege(d, parite(u.length)));
+    return protege([u.length], NT).concat(protege(d, parite(u.length)));
   }
-  const duree = (texte) => octets(texte).length * T + 0.3;
-  function chante(texte, sr) {
-    const o = octets(texte), n = Math.round(T * sr), x = new Float32Array(Math.ceil((o.length * T + 0.3) * sr)), d0 = Math.round(0.1 * sr), r = 0.006 * sr;
-    o.forEach((b, k) => {
-      const fa = F[b >> 4], fb = F[16 + (b & 15)], i0 = d0 + Math.round(k * T * sr);
-      for (let i = 0; i < n; i++) {
-        const e = Math.min(1, i / r, (n - i) / r), w = 2 * Math.PI * i / sr;
-        x[i0 + i] = 0.42 * e * (Math.sin(w * fa) + Math.sin(w * fb));
-      }
-    });
+  const notes = (texte, c) => { const q = c.appel.slice(); for (const o of octets(texte)) q.push(o >> 4, o & 15); return q; };
+  const duree = (texte, mode) => { const c = MODES[mode || 'pres']; return notes(texte, c).length / c.G * c.T + 0.3; };
+  function chante(texte, sr, mode) {
+    const c = MODES[mode || 'pres'], q = notes(texte, c), ns = q.length / c.G, n = Math.round(c.T * sr), x = new Float32Array(Math.ceil((ns * c.T + 0.3) * sr)), d0 = Math.round(0.1 * sr), r = 0.006 * sr;
+    for (let k = 0; k < ns; k++) {
+      const i0 = d0 + Math.round(k * c.T * sr);
+      for (let g = 0; g < c.G; g++) { const w = 2 * Math.PI * c.F[g * 16 + q[k * c.G + g]] / sr; for (let i = 0; i < n; i++) x[i0 + i] += c.amp * Math.min(1, i / r, (n - i) / r) * Math.sin(w * i); }
+    }
     return x;
   }
 
-  // ---- l'oreille ----
-  class Oreille {
-    constructor(sr, surMessage, surEtat) {
-      this.sr = sr; this.msg = surMessage; this.etat = surEtat || (() => {});
-      this.W = Math.round(0.052 * sr); this.tampon = new Float32Array(this.W * 4); this.ecrit = 0; this.total = 0; this.prochain = this.W; this.nh = 0;
+  // ---- une oreille par façon de chanter ----
+  class Tympan {
+    constructor(sr, c, msg, etat) {
+      this.sr = sr; this.c = c; this.msg = msg; this.etat = etat; this.W = Math.round(c.W * sr); this.tampon = new Float32Array(this.W + 1024); this.ecrit = 0; this.total = 0; this.prochain = this.W; this.nh = 0;
       this.han = new Float32Array(this.W); for (let i = 0; i < this.W; i++) this.han[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + .5) / this.W);
-      this.co = F.map((f) => 2 * Math.cos(2 * Math.PI * f / sr)); this.tr = []; this.base = 0; this.lec = null; this.top = null;
-      this.tmp = new Float32Array(this.W);
+      this.co = c.F.map((f) => 2 * Math.cos(2 * Math.PI * f / sr)); this.tr = []; this.base = 0; this.lec = null; this.top = null; this.vu = 0; this.tmp = new Float32Array(this.W);
     }
     entend(bloc) {
       const L = this.tampon.length;
-      for (let i = 0; i < bloc.length; i++) {
-        this.tampon[this.ecrit] = bloc[i]; this.ecrit = (this.ecrit + 1) % L; this.total++;
-        if (this.total >= this.prochain) { this.nh++; this.prochain = this.W + Math.round(this.nh * HOP * this.sr); this.trame(); }
-      }
+      for (let i = 0; i < bloc.length; i++) { this.tampon[this.ecrit] = bloc[i]; if (++this.ecrit === L) this.ecrit = 0; if (++this.total >= this.prochain) { this.nh++; this.prochain = this.W + Math.round(this.nh * this.c.hop * this.sr); this.trame(); } }
     }
     trame() {
-      const L = this.tampon.length, W = this.W, e = new Float32Array(34); let p = (this.ecrit - W + L) % L;
+      const L = this.tampon.length, W = this.W, G = this.c.G, nk = 16 * G, e = new Float32Array(nk + G); let p = (this.ecrit - W + L) % L;
       for (let i = 0; i < W; i++) { this.tmp[i] = this.tampon[p] * this.han[i]; if (++p === L) p = 0; }
-      for (let k = 0; k < 32; k++) { const c = this.co[k]; let a = 0, b = 0; for (let i = 0; i < W; i++) { const s = this.tmp[i] + c * a - b; b = a; a = s; } e[k] = a * a + b * b - c * a * b; e[32 + (k >> 4)] += e[k]; }
-      this.tr.push(e); if (this.tr.length > 2600) { this.tr.shift(); this.base++; }
+      for (let k = 0; k < nk; k++) { const c = this.co[k]; let a = 0, b = 0; for (let i = 0; i < W; i++) { const s = this.tmp[i] + c * a - b; b = a; a = s; } e[k] = a * a + b * b - c * a * b; e[nk + (k >> 4)] += e[k]; }
+      this.tr.push(e); if (this.tr.length > 5200) { this.tr.shift(); this.base++; }
       this.cherche();
     }
-    part(t, b) { const e = this.tr[t - this.base]; return e ? (e[b >> 4] / (e[32] + 1e-12) + e[16 + (b & 15)] / (e[33] + 1e-12)) / 2 : 0; }
-    lit(t) { // octet le plus fort, sur trois trames voisines
-      let r = 0; for (let g = 0; g < 2; g++) { let m = -1, q = 0; for (let k = 0; k < 16; k++) { let s = 0; for (const d of [-1, 0, 1]) { const e = this.tr[t + d - this.base]; if (e) s += e[g * 16 + k] / (e[32 + g] + 1e-12); } if (s > m) { m = s; q = k; } } r = r * 16 + q; } return r;
+    part(t, k) { const e = this.tr[t - this.base], G = this.c.G; if (!e) return 0; let s = 0; for (let g = 0; g < G; g++) s += e[g * 16 + this.c.appel[k * G + g]] / (e[16 * G + g] + 1e-12); return s / G; }
+    lit(t) { // un octet : po battements
+      const G = this.c.G; let r = 0;
+      for (let b = 0; b < this.c.po; b++) for (let g = 0; g < G; g++) { let m = -1, q = 0; for (let k = 0; k < 16; k++) { let s = 0; for (const d of [-1, 0, 1]) { const e = this.tr[t + b * S + d - this.base]; if (e) s += e[g * 16 + k] / (e[16 * G + g] + 1e-12); } if (s > m) { m = s; q = k; } } r = r * 16 + q; }
+      return r;
     }
     cherche() {
-      const fin = this.base + this.tr.length - 1, S = 8;
-      const t0 = fin - (APPEL.length - 1) * S;
+      const c = this.c, fin = this.base + this.tr.length - 1, O = S * c.po, t0 = fin - (c.na - 1) * S;
       if (t0 >= this.base) {
-        let s = 0; for (let k = 0; k < APPEL.length; k++) s += this.part(t0 + k * S, APPEL[k]); s /= APPEL.length;
-        this.vu = Math.max(this.vu || 0, s); if (s > 0.3 && (!this.lec || s > this.lec.s + 0.08) && (!this.top || s > this.top.s)) this.top = { s, t: t0 };
+        let s = 0; for (let k = 0; k < c.na; k++) s += this.part(t0 + k * S, k); s /= c.na; this.vu = Math.max(this.vu, s);
+        if (s > c.seuil && (!this.lec || s > this.lec.s + 0.08) && (!this.top || s > this.top.s)) this.top = { s, t: t0 };
       }
-      if (this.top && fin - (this.top.t + 7 * S) >= 5) { this.lec = { t: this.top.t, s: this.top.s, n: null }; this.top = null; this.etat('entend', 0); }
+      if (this.top && fin - (this.top.t + (c.na - 1) * S) >= 5) { this.lec = { t: this.top.t, s: this.top.s, n: null }; this.top = null; this.etat('entend', 0); }
       const l = this.lec; if (!l) return;
-      const dh = l.t + APPEL.length * S;
-      if (l.n === null && fin > dh + (NT) * S + 1) {
-        const h = []; for (let k = 0; k <= NT; k++) h.push(this.lit(dh + k * S));
+      const dh = l.t + c.na * S;
+      if (l.n === null && fin >= dh + (NT + 1) * O - S + 2) {
+        const h = []; for (let k = 0; k <= NT; k++) h.push(this.lit(dh + k * O));
         const r = repare(h, NT); if (!r || r[0] > MAX || r[0] < 1) { this.lec = null; this.etat('rate'); return; } l.n = r[0];
       }
       if (l.n !== null) {
-        const nb = l.n + 2 + parite(l.n), d = dh + (NT + 1) * S; this.etat('entend', Math.min(1, (fin - d) / (nb * S)));
-        if (fin > d + (nb - 1) * S + 1) {
-          const v = []; for (let k = 0; k < nb; k++) v.push(this.lit(d + k * S)); this.lec = null;
+        const nb = l.n + 2 + parite(l.n), d = dh + (NT + 1) * O; this.etat('entend', Math.max(0, Math.min(1, (fin - d) / (nb * O))));
+        if (fin >= d + nb * O - S + 2) {
+          const v = []; for (let k = 0; k < nb; k++) v.push(this.lit(d + k * O)); this.lec = null;
           const r = repare(v, parite(l.n)), u = r && r.slice(0, -2);
           if (!r || crc(u) !== (r[r.length - 2] << 8 | r[r.length - 1])) { this.etat('rate'); return; }
           this.etat('ok'); this.msg(new TextDecoder().decode(new Uint8Array(u)), new Uint8Array(u));
         }
       }
     }
+  }
+  class Oreille {
+    constructor(sr, msg, etat) { etat = etat || (() => {}); this.t = Object.values(MODES).map((c) => new Tympan(sr, c, msg, (e, p) => { if (e === 'rate' && this.t.some((x) => x.c !== c && x.lec)) return; etat(e, p, c.nom); })); }
+    entend(b) { for (const t of this.t) t.entend(b); }
+    get vu() { return Math.max(...this.t.map((t) => t.vu)); }
   }
   return { chante, duree, Oreille, MAX, octets, taille: (t) => new TextEncoder().encode(t).length };
 })();
@@ -2816,6 +2819,10 @@ kan mot == "pluie" ou mot == "puits" {
     vox("C'est noté,", auteur)
     vox("Mesure", mot, "numéro", taille(notes))
     vox("Moyenne :", arondi(total / taille(notes) * 10) / 10)
+}
+# On s'est trompé ? On écrit : annule pluie
+kan mot == "annule pluie" ou mot == "annule puits" {
+    vox("Dernière mesure effacée.")
 }`},E:{nom:'L’École Larkhré',test:'voyage 27',robot:`# On écrit : voyage 27
 # pair : / 2     impair : * 3 + 1
 kan mot == "voyage" et valeur != walu {
@@ -2844,7 +2851,7 @@ function range(g,m){m.h=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',mi
 // ---- robot : un message est une donnée, jamais du code ----
 const sur=(s)=>'"'+String(s).replace(/["\\]/g,'’').replace(/{/g,'(').replace(/}/g,')').replace(/[\r\n]/g,' ')+'"';
 function note(t){const m=/^\s*(\S+)\s+(-?\d{1,12}(?:[.,]\d{1,6})?)\s*$/.exec(t);return m?[m[1].toLowerCase(),m[2].replace(',','.').replace(/^(-?)0+(?=\d)/,'$1')]:null}
-async function robot(g,a,t,source,avant){const n=note(t),tous=avant.concat([t]).map(note).filter(Boolean);
+async function robot(g,a,t,source,avant){const n=note(t),tous=[];for(const x of avant.concat([t])){const y=note(x);if(y)tous.push(y);else{const an=/^\s*annule\s+(\S+)\s*$/i.exec(x);if(an){const i=tous.map(z=>z[0]).lastIndexOf(an[1].toLowerCase());if(i>=0)tous.splice(i,1)}}}
  const tete=['laz message = '+sur(t),'laz auteur = '+sur(a),'laz mot = '+sur(n?n[0]:t.trim().toLowerCase()),'laz valeur = '+(n?n[1]:'walu'),'laz noms_notes = ['+tous.map(x=>sur(x[0])).join(', ')+']','laz valeurs_notes = ['+tous.map(x=>x[1]).join(', ')+']','fonk releve(nom) {','laz l = []','laz i = 0','tanke i < taille(noms_notes) {','kan noms_notes[i] == minus(nom) { ajoute(l, valeurs_notes[i]) }','i = i + 1','}','rend l','}'];
  let o='';const fin=Date.now()+2500;const r=await Larkhre.run(tete.join('\n')+'\n'+source,{onPrint:(x)=>{if(o.length<1500)o+=x+'\n'},onInput:async()=>'',shouldStop:()=>Date.now()>fin});
  if(!r.ok)o+=r.stopped?'Le robot tournait trop longtemps, je l’ai arrêté.':String(r.error||'').replace(/ligne (\d+)/g,(_,k)=>'ligne '+Math.max(1,k-tete.length));return o.trim()}
@@ -2868,17 +2875,18 @@ $('secok').onclick=async()=>{const f=$('phrase').value.trim();if(!(window.crypto
 $('secnon').onclick=()=>{ecris('cle-'+ici,'');secmontre()};
 let fort_=0,prise=null,nbp=0;
 function mesure(x){let a=0;for(const v of x)a+=v*v;fort_=Math.max(fort_*.8,Math.sqrt(a/x.length));if(prise){prise.push(x.slice());nbp+=x.length;if(nbp>=12*ctx.sampleRate)rends()}
- if(vue==='test'){$('niv').textContent=fort_<.0005?'rien du tout':fort_<.004?'faible':fort_<.03?'bien':'fort';$('niv').textContent+=' ('+Math.round(20*Math.log10(fort_+1e-6))+' dB)';$('rec').textContent=Math.round(100*(oreille.vu||0))+' % (il faut 30)'}}
+ if(vue==='test'){$('niv').textContent=fort_<.0005?'rien du tout':fort_<.004?'faible':fort_<.03?'bien':'fort';$('niv').textContent+=' ('+Math.round(20*Math.log10(fort_+1e-6))+' dB)';$('rec').textContent=Math.round(100*(oreille.vu||0))+' % (il faut environ 35)'}}
 function rends(){const sr=ctx.sampleRate,n=nbp,b=new DataView(new ArrayBuffer(44+2*n)),S=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};S(0,'RIFF');b.setUint32(4,36+2*n,true);S(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,2*sr,true);b.setUint16(32,2,true);b.setUint16(34,16,true);S(36,'data');b.setUint32(40,2*n,true);let o=44;for(const x of prise)for(const v of x){b.setInt16(o,Math.max(-1,Math.min(1,v))*32767,true);o+=2}prise=null;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download='test-micro.wav';a.click();$('enr').textContent='Enregistré : test-micro.wav';$('enr').disabled=false}
 $('enr').onclick=()=>{if(!ouverte){etat('Appuie d’abord sur Écouter.');return}prise=[];nbp=0;$('enr').disabled=true;$('enr').textContent='J’enregistre 12 secondes…'};
 async function ouvre(){try{await audio();flux=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){etat('Le micro est refusé. Autorise-le dans ton navigateur, puis réessaie.');return}
  neuve();const s=ctx.createMediaStreamSource(flux);noeud=ctx.createScriptProcessor(4096,1,1);noeud.onaudioprocess=(e)=>{const x=e.inputBuffer.getChannelData(0);mesure(x);if(!chante)oreille.entend(x)};s.connect(noeud);noeud.connect(ctx.destination);ouverte=true;$('ecoute').textContent='Arrêter';$('ecoute').setAttribute('aria-pressed','true');etat('J’écoute. Garde l’écran allumé.');try{window.verrou=await navigator.wakeLock.request('screen')}catch(e){}}
 function ferme(){flux.getTracks().forEach(t=>t.stop());noeud.disconnect();ouverte=false;prog(0);$('ecoute').textContent='Écouter';$('ecoute').setAttribute('aria-pressed','false');etat('L’oreille est fermée.');try{window.verrou.release()}catch(e){}}
-async function emet(g,t,a=nom,id=cle()){if(chante)return;chante=true;$('envoyer').disabled=true;const brut=g+SEP+a+SEP+id+(a!==nom?'r':'')+SEP+t,rouvre=ouverte;if(rouvre){ferme();await new Promise(r=>setTimeout(r,350))}await audio();const x=Modem.chante(await ferme_(g,brut),ctx.sampleRate),b=ctx.createBuffer(1,x.length,ctx.sampleRate);b.getChannelData(0).set(x);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);const t0=ctx.currentTime;etat('Je chante le message…');const h=setInterval(()=>prog(Math.min(1,(ctx.currentTime-t0)/b.duration)),80);
+async function emet(g,t,a=nom,id=cle()){if(chante)return;chante=true;$('envoyer').disabled=true;const brut=g+SEP+a+SEP+id+(a!==nom?'r':'')+SEP+t,rouvre=ouverte;if(rouvre){ferme();await new Promise(r=>setTimeout(r,350))}await audio();const son=await ferme_(g,brut),x=Modem.chante(son,ctx.sampleRate,portee),b=ctx.createBuffer(1,x.length,ctx.sampleRate);b.getChannelData(0).set(x);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);const t0=ctx.currentTime;etat(portee==='loin'?'Je chante loin, '+Math.round(b.duration)+' secondes…':'Je chante le message…');const h=setInterval(()=>prog(Math.min(1,(ctx.currentTime-t0)/b.duration)),80);
  s.onended=()=>{clearInterval(h);prog(0);etat('Message chanté.');$('envoyer').disabled=false;setTimeout(async()=>{chante=false;if(rouvre)await ouvre()},250)};s.start()}
 $('ecoute').onclick=()=>chante?0:ouverte?ferme():ouvre();
 $('envoi').onsubmit=(e)=>{e.preventDefault();const t=$('texte').value.trim();if(!t||chante)return;const trop=Modem.taille(ici+SEP+nom+SEP+'ABCr'+SEP+t)+(lis('cle-'+ici,'')?18:0)-Modem.MAX;if(trop>0){etat('Message trop long : enlève environ '+trop+' lettres.');return}$('texte').value='';const g=ici,id=cle();emet(g,t,nom,id);arrive(g,nom,t,true,id,false,!!lis('cle-'+g,''))};
 $('nomok').onclick=()=>{const n=$('nom').value.replace(/[\x00-\x1f]/g,'').trim();if(!n){$('nom').focus();return}nom=n;ecris('nom',n);montre('liste')};$('nom').onkeydown=(e)=>{if(e.key==='Enter')$('nomok').click()};
+let portee=lis('portee','pres');const mp=()=>{$('portee').textContent=portee==='loin'?'Loin':'Près'};mp();$('portee').onclick=()=>{if(chante)return;portee=portee==='loin'?'pres':'loin';ecris('portee',portee);mp();etat(portee==='loin'?'Loin : plus lent, porte plus loin.':'Près : rapide, dans la même pièce.')};
 $('retour').onclick=()=>montre(vue==='robot'?'fil':'liste');const mv=()=>{$('voix').textContent='Lire tout seul : '+(voix?'oui':'non');$('voix').setAttribute('aria-pressed',voix)};mv();$('voix').onclick=()=>{voix=!voix;ecris('voix',voix);mv();if(voix)parle('Je lirai les messages.')};$('vtest').onclick=()=>montre('test');$('chtest').onclick=()=>emet('F','test '+new Date().getSeconds());$('robot').onclick=()=>montre('robot');
 $('essayer').onclick=async()=>{$('sortie').textContent=await robot(ici,nom,$('test').value,$('code').value,M[ici].filter(m=>!m.r).map(m=>m.t))||'(le robot se tait)'};
 $('garder').onclick=()=>{ecris('robot-'+ici,$('code').value);$('sortie').textContent='Robot gardé.'};$('origine').onclick=()=>{$('code').value=G[ici].robot;$('sortie').textContent='Appuie sur Garder pour le remettre.'};
