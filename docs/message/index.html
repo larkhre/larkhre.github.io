@@ -25,13 +25,13 @@ form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bott
 .page{padding:16px;display:flex;flex-direction:column;gap:12px}.page h2{font:700 24px/1.2 Georgia,'Liberation Serif',serif;margin:0}.page p{margin:0}.page label{font-weight:650}
 .page input{width:100%;border:1px solid #b9a688;background:var(--papier);border-radius:8px;padding:12px}
 textarea{width:100%;min-height:290px;border:1px solid #b9a688;border-radius:8px;background:var(--papier);padding:12px;font:15px/1.5 var(--code);white-space:pre;overflow:auto;resize:vertical}
-.rang{display:flex;gap:8px;flex-wrap:wrap}#sortie{background:var(--ardoise);color:var(--craie);border-radius:8px;padding:12px;font:15px/1.5 var(--code);white-space:pre-wrap;margin:0;min-height:52px;overflow-wrap:anywhere}
+.rang{display:flex;gap:8px;flex-wrap:wrap}#fil .alerte{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#7a2a12;color:#fff;font-size:15px}#sortie{background:var(--ardoise);color:var(--craie);border-radius:8px;padding:12px;font:15px/1.5 var(--code);white-space:pre-wrap;margin:0;min-height:52px;overflow-wrap:anywhere}
 </style></head><body><div class="app">
 <header><button id="retour" hidden aria-label="Retour">←</button><h1 id="titre">Larkhré Messages</h1><button id="robot" hidden>Réglages</button></header>
 <div class="oreille" id="bande" hidden><p id="etat" role="status">L’oreille est fermée.</p><button id="ecoute" aria-pressed="false">Écouter</button></div>
 <div class="barre"><i id="prog"></i></div>
 <section class="vue" id="v-nom" hidden><div class="page"><h2>Comment tu t’appelles ?</h2><p>Ce nom part avec tes messages.</p><input id="nom" maxlength="14" autocomplete="off" aria-label="Ton nom"><button class="fort" id="nomok">Commencer</button></div></section>
-<section class="vue" id="v-liste" hidden><div id="groupes"></div><p class="note">Ça marche sans internet, entre téléphones proches : l’un chante le message, l’autre l’écoute. Monte le son. À côté du message, choisis <b>Près</b> dans la même pièce, ou <b>Loin</b> : plus lent, mais il porte plus loin.</p><p class="note">Sans phrase secrète, tout téléphone proche qui écoute peut lire. Tu peux en mettre une dans Réglages.</p><p class="note">Message reçu ? Appuie sur Relayer : ton téléphone le rechante au suivant. De proche en proche, il va plus loin.</p><p class="note"><button class="doux" id="voix" aria-pressed="false">Lire tout seul : non</button> <button class="doux" id="vtest">Tester mon micro</button></p></section>
+<section class="vue" id="v-liste" hidden><div id="groupes"></div><p class="note">Ça marche sans internet, entre téléphones proches : l’un chante le message, l’autre l’écoute. Monte le son. À côté du message, choisis <b>Près</b> dans la même pièce, ou <b>Loin</b> : plus lent, mais il porte plus loin.</p><p class="note">Sans phrase secrète, tout téléphone proche qui écoute peut lire. Tu peux en mettre une dans Réglages.</p><p class="note">Message reçu ? Appuie sur Relayer : ton téléphone le rechante au suivant. De proche en proche, il va plus loin.</p><p class="note">Appuie sur <b>Chanson</b> à côté de ton message : tu gardes un fichier avec de la musique. Joue-le près d’un téléphone qui écoute, et le message apparaît.</p><p class="note"><button class="doux" id="voix" aria-pressed="false">Lire tout seul : non</button> <button class="doux" id="vtest">Tester mon micro</button></p></section>
 <section class="vue" id="v-test" hidden><div class="page"><h2>Test du micro</h2><p>Appuie sur Écouter, puis fais chanter l’autre appareil juste à côté.</p><p>Son entendu : <b id="niv">–</b></p><p>Chant reconnu : <b id="rec">–</b></p><button class="fort" id="chtest">Chanter un test</button><button class="doux" id="enr">Enregistrer 12 secondes</button><p>L’enregistrement reste sur ton appareil, dans les téléchargements. Il contient tout ce que le micro entend, les voix aussi.</p></div></section>
 <section class="vue" id="v-fil" hidden><div id="fil" aria-live="polite"></div><form id="envoi"><button type="button" class="doux" id="portee" aria-label="Portée du chant"></button><input id="texte" placeholder="Ton message" autocomplete="off" aria-label="Ton message"><button class="fort" id="envoyer">Chanter</button></form></section>
 <section class="vue" id="v-robot" hidden><div class="page"><h2>Le robot du groupe</h2><p>Il lit chaque message et répond sur ton téléphone. Il connaît <b>message</b>, <b>auteur</b>, <b>mot</b>, <b>valeur</b> et <b>releve("pluie")</b>.</p><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code du robot"></textarea><label for="test">Un message pour l’essayer</label><input id="test" autocomplete="off"><div class="rang"><button class="fort" id="essayer">Essayer</button><button class="doux" id="garder">Garder</button><button class="doux" id="origine">Robot d’origine</button></div><pre id="sortie"></pre><h2>Le secret du groupe</h2><p id="secetat"></p><p>Choisissez ensemble une phrase et dites-la de vive voix. Seuls les téléphones qui l’ont pourront lire.</p><input id="phrase" maxlength="80" autocomplete="off" autocapitalize="off" aria-label="Phrase secrète" placeholder="Au moins 4 mots"><div class="rang"><button class="fort" id="secok">Mettre le secret</button><button class="doux" id="secnon">Enlever</button></div><p>Prends 4 mots sans rapport entre eux. Un mot simple se devine.</p><button class="doux" id="vider">Effacer les messages du groupe</button></div></section>
@@ -2725,14 +2725,15 @@ const Modem = (function () {
   const crc = (a) => { let c = 0xffff; for (const b of a) { c ^= b << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1 ^ 0x1021) & 0xffff : c << 1 & 0xffff; } return c; };
 
   // ---- deux façons de chanter ----
-  // près : deux notes courtes à la fois. loin : une seule note, plus longue et plus forte.
+  // près : deux notes courtes à la fois. loin : une seule note pincée, plus longue, sur une gamme pentatonique.
+  const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36].map((d) => 587.33 * 2 ** (d / 12));
   const MAX = 150, NT = 4, PAS = 93.75, S = 8;
   const parite = (n) => Math.min(60, 8 + 2 * Math.ceil(n / 5));
   const MODES = {
     pres: { T: 0.08, W: 0.052, bases: [1500, 3187.5], amp: 0.42, seuil: 0.3, appel: [0, 15, 15, 0, 3, 12, 12, 3, 5, 10, 10, 5, 1, 14, 8, 7] },
-    loin: { T: 0.16, W: 0.12, bases: [2062.5], amp: 0.9, seuil: 0.38, appel: [0, 15, 4, 11, 7, 2, 13, 8, 1, 14, 5, 10] }
+    loin: { T: 0.16, W: 0.12, bases: [0], gamme: GAMME, amp: 0.9, seuil: 0.38, appel: [0, 15, 4, 11, 7, 2, 13, 8, 1, 14, 5, 10] }
   };
-  for (const m in MODES) { const c = MODES[m]; c.nom = m; c.G = c.bases.length; c.hop = c.T / S; c.F = []; for (const b of c.bases) for (let i = 0; i < 16; i++) c.F.push(b + i * PAS); c.na = c.appel.length / c.G; c.po = 2 / c.G; }
+  for (const m in MODES) { const c = MODES[m]; c.nom = m; c.G = c.bases.length; c.hop = c.T / S; c.F = c.gamme ? c.gamme.slice() : []; if (!c.gamme) for (const b of c.bases) for (let i = 0; i < 16; i++) c.F.push(b + i * PAS); c.na = c.appel.length / c.G; c.po = 2 / c.G; }
 
   function octets(texte) {
     const u = Array.from(typeof texte === 'string' ? new TextEncoder().encode(texte) : texte);
@@ -2746,8 +2747,22 @@ const Modem = (function () {
     const c = MODES[mode || 'pres'], q = notes(texte, c), ns = q.length / c.G, n = Math.round(c.T * sr), x = new Float32Array(Math.ceil((ns * c.T + 0.3) * sr)), d0 = Math.round(0.1 * sr), r = 0.006 * sr;
     for (let k = 0; k < ns; k++) {
       const i0 = d0 + Math.round(k * c.T * sr);
-      for (let g = 0; g < c.G; g++) { const w = 2 * Math.PI * c.F[g * 16 + q[k * c.G + g]] / sr; for (let i = 0; i < n; i++) x[i0 + i] += c.amp * Math.min(1, i / r, (n - i) / r) * Math.sin(w * i); }
+      for (let g = 0; g < c.G; g++) { const w = 2 * Math.PI * c.F[g * 16 + q[k * c.G + g]] / sr; for (let i = 0; i < n; i++) x[i0 + i] += c.amp * Math.min(1, i / r, (n - i) / (c.gamme ? 3 * r : r)) * (c.gamme ? 0.45 + 0.55 * Math.exp(-3 * i / n) : 1) * Math.sin(w * i); }
     }
+    return x;
+  }
+
+  // ---- une chanson : le message, avec une introduction et une basse ----
+  function chanson(texte, sr) {
+    const v = chante(texte, sr, 'loin'), T = 0.16, d = 32 * T, o = Math.round((d - 0.1) * sr), fin = d + v.length / sr, x = new Float32Array(Math.ceil((fin + 5) * sr));
+    const corde = (t, f, a) => { const i0 = Math.round(t * sr); for (let i = 0; i < 1.6 * sr && i0 + i < x.length; i++) { const s = i / sr; x[i0 + i] += a * Math.min(1, i / (0.004 * sr)) * Math.exp(-2.8 * s) * (Math.sin(2 * Math.PI * f * s) + 0.35 * Math.sin(4 * Math.PI * f * s)); } };
+    const B = [146.83, 110, 146.83, 98, 123.47, 110, 146.83, 146.83], I = [5, 3, 2, 3, 4, 3, 0, -1, 2, 3, 5, 7, 5, 4, 3, -1];
+    const tf = Math.ceil(fin / 0.64) * 0.64;
+    for (let k = 0; k * 0.64 < tf; k++) corde(k * 0.64, B[(k >> 1) % 8] * (k % 2 ? 1.5 : 1), 0.16);
+    I.forEach((n, k) => { if (n >= 0) { corde(k * 2 * T, GAMME[n] / 2, 0.3); if (tf + k * 2 * T < x.length - 2 * sr && k < 7) corde(tf + k * 2 * T, GAMME[n] / 2, 0.3); } });
+    corde(tf + 7 * 2 * T, 293.66, 0.3); corde(tf + 7 * 2 * T, 146.83, 0.25);
+    for (let i = 0; i < v.length; i++) x[o + i] += v[i] * 0.85;
+    let m = 0; for (const y of x) m = Math.max(m, Math.abs(y)); for (let i = 0; i < x.length; i++) x[i] *= 0.95 / m;
     return x;
   }
 
@@ -2804,7 +2819,7 @@ const Modem = (function () {
     entend(b) { for (const t of this.t) t.entend(b); }
     get vu() { return Math.max(...this.t.map((t) => t.vu)); }
   }
-  return { chante, duree, Oreille, MAX, octets, taille: (t) => new TextEncoder().encode(t).length };
+  return { chante, chanson, duree, Oreille, MAX, octets, taille: (t) => new TextEncoder().encode(t).length };
 })();
 if (typeof module !== 'undefined') module.exports = Modem;
 </script>
@@ -2844,7 +2859,7 @@ function montre(v){vue=v;for(const s of document.querySelectorAll('.vue'))s.hidd
  if(v==='liste'){ici=null;$('groupes').replaceChildren(...Object.keys(G).map(g=>{const b=document.createElement('button'),d=M[g].at(-1);b.className='groupe';const t=document.createElement('b'),s=document.createElement('span');t.textContent=G[g].nom;s.textContent=d?(d.r?'Robot':d.a)+' : '+d.t:'Pas encore de message';b.append(t,s);b.onclick=()=>{ici=g;montre('fil')};return b}))}
  if(v==='fil')dessine();if(v==='robot'){$('code').value=code(ici);$('test').value=G[ici].test;$('sortie').textContent='';secmontre()}}
 function dessine(){const f=$('fil');f.replaceChildren(...M[ici].map(m=>{const d=document.createElement('div');d.className='m'+(m.r?' robot':m.moi?' moi':'');const b=document.createElement('b');b.textContent=m.r?'Robot':m.a;const t=document.createElement('div');t.textContent=m.t;d.append(b,t);
- const s=document.createElement('small'),h=document.createElement('span');h.textContent=m.h+(m.rel?' · relayé':'')+(m.sec?' · secret':'');s.append(h);if('speechSynthesis' in window)s.append(bouton('Lire',()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.t);u.lang='fr-FR';speechSynthesis.speak(u)}));s.append(bouton(m.moi?'Rechanter':'Relayer',()=>emet(ici,m.t,m.a,m.id)));if(!m.r)d.append(s);return d}));
+ const s=document.createElement('small'),h=document.createElement('span');h.textContent=m.h+(m.rel?' · relayé':'')+(m.sec?' · secret':'');s.append(h);if(m.alerte){const w=document.createElement('p');w.className='alerte';w.textContent='⚠️ Pas secret : on ne sait pas qui parle vraiment.';d.append(w)}if('speechSynthesis' in window)s.append(bouton('Lire',()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.t);u.lang='fr-FR';speechSynthesis.speak(u)}));s.append(bouton(m.moi?'Rechanter':'Relayer',()=>emet(ici,m.t,m.a,m.id)));if(m.moi)s.append(bouton('Chanson',()=>chanson(ici,m)));if(!m.r)d.append(s);return d}));
  if(!M[ici].length){const p=document.createElement('p');p.className='note';p.textContent='Écris « '+G[ici].test+' » pour réveiller le robot.';f.append(p)}f.scrollTop=f.scrollHeight}
 function bouton(t,f){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b}
 function range(g,m){m.h=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});m.q=Date.now();M[g].push(m);M[g]=M[g].slice(-300);ecris(g,M[g]);if(vue==='fil'&&ici===g)dessine();if(vue==='liste')montre('liste')}
@@ -2857,7 +2872,8 @@ async function robot(g,a,t,source,avant){const n=note(t),tous=[];for(const x of 
  if(!r.ok)o+=r.stopped?'Le robot tournait trop longtemps, je l’ai arrêté.':String(r.error||'').replace(/ligne (\d+)/g,(_,k)=>'ligne '+Math.max(1,k-tete.length));return o.trim()}
 const parle=(t)=>{if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';speechSynthesis.speak(u)};let voix=lis('voix',false);
 const cle=()=>Array.from({length:3},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
-async function arrive(g,a,t,moi,id,rel,sec){const avant=M[g].filter(m=>!m.r).map(m=>m.t);range(g,{a,t,moi,id,rel,sec});if(voix&&!moi)parle(a+' dit : '+t);const o=await robot(g,a,t,code(g),avant);if(o){range(g,{r:1,t:o});if(voix&&!moi)parle(o)}}
+const dits=(g)=>M[g].filter(m=>!m.r&&!m.alerte).map(m=>m.t);
+async function arrive(g,a,t,moi,id,rel,sec){const alerte=!moi&&!sec&&!!lis('cle-'+g,''),avant=dits(g);range(g,{a,t,moi,id,rel,sec,alerte});if(voix&&!moi)parle((alerte?'Attention, message pas secret. ':'')+a+' dit : '+t);if(alerte)return;const o=await robot(g,a,t,code(g),avant);if(o){range(g,{r:1,t:o});if(voix&&!moi)parle(o)}}
 // ---- le son ----
 const etat=(t)=>$('etat').textContent=t,prog=(x)=>$('prog').style.width=100*x+'%';
 async function audio(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')await ctx.resume();return ctx}
@@ -2876,19 +2892,22 @@ $('secnon').onclick=()=>{ecris('cle-'+ici,'');secmontre()};
 let fort_=0,prise=null,nbp=0;
 function mesure(x){let a=0;for(const v of x)a+=v*v;fort_=Math.max(fort_*.8,Math.sqrt(a/x.length));if(prise){prise.push(x.slice());nbp+=x.length;if(nbp>=12*ctx.sampleRate)rends()}
  if(vue==='test'){$('niv').textContent=fort_<.0005?'rien du tout':fort_<.004?'faible':fort_<.03?'bien':'fort';$('niv').textContent+=' ('+Math.round(20*Math.log10(fort_+1e-6))+' dB)';$('rec').textContent=Math.round(100*(oreille.vu||0))+' % (il faut environ 35)'}}
-function rends(){const sr=ctx.sampleRate,n=nbp,b=new DataView(new ArrayBuffer(44+2*n)),S=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};S(0,'RIFF');b.setUint32(4,36+2*n,true);S(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,2*sr,true);b.setUint16(32,2,true);b.setUint16(34,16,true);S(36,'data');b.setUint32(40,2*n,true);let o=44;for(const x of prise)for(const v of x){b.setInt16(o,Math.max(-1,Math.min(1,v))*32767,true);o+=2}prise=null;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download='test-micro.wav';a.click();$('enr').textContent='Enregistré : test-micro.wav';$('enr').disabled=false}
+function wav(blocs,n,sr){const b=new DataView(new ArrayBuffer(44+2*n)),S=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};S(0,'RIFF');b.setUint32(4,36+2*n,true);S(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,2*sr,true);b.setUint16(32,2,true);b.setUint16(34,16,true);S(36,'data');b.setUint32(40,2*n,true);let o=44;for(const x of blocs)for(const v of x){b.setInt16(o,Math.max(-1,Math.min(1,v))*32767,true);o+=2}return b}
+function rends(){const b=wav(prise,nbp,ctx.sampleRate);prise=null;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download='test-micro.wav';a.click();$('enr').textContent='Enregistré : test-micro.wav';$('enr').disabled=false}
 $('enr').onclick=()=>{if(!ouverte){etat('Appuie d’abord sur Écouter.');return}prise=[];nbp=0;$('enr').disabled=true;$('enr').textContent='J’enregistre 12 secondes…'};
 async function ouvre(){try{await audio();flux=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){etat('Le micro est refusé. Autorise-le dans ton navigateur, puis réessaie.');return}
  neuve();const s=ctx.createMediaStreamSource(flux);noeud=ctx.createScriptProcessor(4096,1,1);noeud.onaudioprocess=(e)=>{const x=e.inputBuffer.getChannelData(0);mesure(x);if(!chante)oreille.entend(x)};s.connect(noeud);noeud.connect(ctx.destination);ouverte=true;$('ecoute').textContent='Arrêter';$('ecoute').setAttribute('aria-pressed','true');etat('J’écoute. Garde l’écran allumé.');try{window.verrou=await navigator.wakeLock.request('screen')}catch(e){}}
 function ferme(){flux.getTracks().forEach(t=>t.stop());noeud.disconnect();ouverte=false;prog(0);$('ecoute').textContent='Écouter';$('ecoute').setAttribute('aria-pressed','false');etat('L’oreille est fermée.');try{window.verrou.release()}catch(e){}}
 async function emet(g,t,a=nom,id=cle()){if(chante)return;chante=true;$('envoyer').disabled=true;const brut=g+SEP+a+SEP+id+(a!==nom?'r':'')+SEP+t,rouvre=ouverte;if(rouvre){ferme();await new Promise(r=>setTimeout(r,350))}await audio();const son=await ferme_(g,brut),x=Modem.chante(son,ctx.sampleRate,portee),b=ctx.createBuffer(1,x.length,ctx.sampleRate);b.getChannelData(0).set(x);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);const t0=ctx.currentTime;etat(portee==='loin'?'Je chante loin, '+Math.round(b.duration)+' secondes…':'Je chante le message…');const h=setInterval(()=>prog(Math.min(1,(ctx.currentTime-t0)/b.duration)),80);
  s.onended=()=>{clearInterval(h);prog(0);etat('Message chanté.');$('envoyer').disabled=false;setTimeout(async()=>{chante=false;if(rouvre)await ouvre()},250)};s.start()}
+async function chanson(g,m){etat('Je prépare la chanson…');await new Promise(r=>setTimeout(r,30));const sr=24000,x=Modem.chanson(await ferme_(g,g+SEP+m.a+SEP+m.id+SEP+m.t),sr),f=new File([wav([x],x.length,sr)],'chanson-larkhre-'+m.id+'.wav',{type:'audio/wav'}),s=Math.round(x.length/sr);
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);etat('Chanson gardée dans tes téléchargements, '+s+' secondes.')}
 $('ecoute').onclick=()=>chante?0:ouverte?ferme():ouvre();
 $('envoi').onsubmit=(e)=>{e.preventDefault();const t=$('texte').value.trim();if(!t||chante)return;const trop=Modem.taille(ici+SEP+nom+SEP+'ABCr'+SEP+t)+(lis('cle-'+ici,'')?18:0)-Modem.MAX;if(trop>0){etat('Message trop long : enlève environ '+trop+' lettres.');return}$('texte').value='';const g=ici,id=cle();emet(g,t,nom,id);arrive(g,nom,t,true,id,false,!!lis('cle-'+g,''))};
 $('nomok').onclick=()=>{const n=$('nom').value.replace(/[\x00-\x1f]/g,'').trim();if(!n){$('nom').focus();return}nom=n;ecris('nom',n);montre('liste')};$('nom').onkeydown=(e)=>{if(e.key==='Enter')$('nomok').click()};
 let portee=lis('portee','pres');const mp=()=>{$('portee').textContent=portee==='loin'?'Loin':'Près'};mp();$('portee').onclick=()=>{if(chante)return;portee=portee==='loin'?'pres':'loin';ecris('portee',portee);mp();etat(portee==='loin'?'Loin : plus lent, porte plus loin.':'Près : rapide, dans la même pièce.')};
 $('retour').onclick=()=>montre(vue==='robot'?'fil':'liste');const mv=()=>{$('voix').textContent='Lire tout seul : '+(voix?'oui':'non');$('voix').setAttribute('aria-pressed',voix)};mv();$('voix').onclick=()=>{voix=!voix;ecris('voix',voix);mv();if(voix)parle('Je lirai les messages.')};$('vtest').onclick=()=>montre('test');$('chtest').onclick=()=>emet('F','test '+new Date().getSeconds());$('robot').onclick=()=>montre('robot');
-$('essayer').onclick=async()=>{$('sortie').textContent=await robot(ici,nom,$('test').value,$('code').value,M[ici].filter(m=>!m.r).map(m=>m.t))||'(le robot se tait)'};
+$('essayer').onclick=async()=>{$('sortie').textContent=await robot(ici,nom,$('test').value,$('code').value,dits(ici))||'(le robot se tait)'};
 $('garder').onclick=()=>{ecris('robot-'+ici,$('code').value);$('sortie').textContent='Robot gardé.'};$('origine').onclick=()=>{$('code').value=G[ici].robot;$('sortie').textContent='Appuie sur Garder pour le remettre.'};
 let sureV=0;$('vider').onclick=()=>{if(Date.now()-sureV<5000){M[ici]=[];ecris(ici,[]);sureV=0;$('vider').textContent='Messages effacés'}else{sureV=Date.now();$('vider').textContent='Appuie encore pour tout effacer';setTimeout(()=>{$('vider').textContent='Effacer les messages du groupe'},5000)}};
 montre(nom?'liste':'nom');if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
