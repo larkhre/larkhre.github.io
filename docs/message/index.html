@@ -32,7 +32,7 @@ textarea{width:100%;min-height:290px;border:1px solid #b9a688;border-radius:8px;
 <div class="barre"><i id="prog"></i></div>
 <section class="vue" id="v-nom" hidden><div class="page"><h2>Comment tu t’appelles ?</h2><p>Ce nom part avec tes messages.</p><input id="nom" maxlength="14" autocomplete="off" aria-label="Ton nom"><button class="fort" id="nomok">Commencer</button></div></section>
 <section class="vue" id="v-liste" hidden><div id="groupes"></div><p class="note">Ça marche sans internet, entre téléphones proches : l’un chante le message, l’autre l’écoute. Monte le son. À côté du message, choisis <b>Près</b> dans la même pièce, ou <b>Loin</b> : plus lent, mais il porte plus loin.</p><p class="note">Sans phrase secrète, tout téléphone proche qui écoute peut lire. Tu peux en mettre une dans Réglages.</p><p class="note">Message reçu ? Appuie sur Relayer : ton téléphone le rechante au suivant. De proche en proche, il va plus loin.</p><p class="note">Appuie sur <b>Chanson</b> à côté de ton message : tu gardes un fichier avec de la musique. Joue-le près d’un téléphone qui écoute, et le message apparaît.</p><p class="note"><button class="doux" id="voix" aria-pressed="false">Lire tout seul : non</button> <button class="doux" id="vtest">Tester mon micro</button></p></section>
-<section class="vue" id="v-test" hidden><div class="page"><h2>Test du micro</h2><p>Appuie sur Écouter, puis fais chanter l’autre appareil juste à côté.</p><p>Son entendu : <b id="niv">–</b></p><p>Chant reconnu : <b id="rec">–</b></p><button class="fort" id="chtest">Chanter un test</button><button class="doux" id="micro"></button><p>Appareil : <b id="info">–</b></p><button class="doux" id="enr">Enregistrer 12 secondes</button><p>L’enregistrement reste sur ton appareil, dans les téléchargements. Il contient tout ce que le micro entend, les voix aussi.</p></div></section>
+<section class="vue" id="v-test" hidden><div class="page"><h2>Test du micro</h2><p>Appuie sur Écouter, puis fais chanter l’autre appareil juste à côté.</p><p>Son entendu : <b id="niv">–</b></p><p>Chant reconnu : <b id="rec">–</b></p><button class="fort" id="chtest">Chanter un test</button><button class="doux" id="micro"></button><p>Appareil : <b id="info">–</b></p><p>Version 8</p><button class="doux" id="enr">Enregistrer 12 secondes</button><p>L’enregistrement reste sur ton appareil, dans les téléchargements. Il contient tout ce que le micro entend, les voix aussi.</p></div></section>
 <section class="vue" id="v-fil" hidden><div id="fil" aria-live="polite"></div><form id="envoi"><button type="button" class="doux" id="portee" aria-label="Portée du chant"></button><input id="texte" placeholder="Ton message" autocomplete="off" aria-label="Ton message"><button class="fort" id="envoyer">Chanter</button></form></section>
 <section class="vue" id="v-robot" hidden><div class="page"><h2>Le robot du groupe</h2><p>Il lit chaque message et répond sur ton téléphone. Il connaît <b>message</b>, <b>auteur</b>, <b>mot</b>, <b>valeur</b> et <b>releve("pluie")</b>.</p><textarea id="code" spellcheck="false" autocapitalize="off" aria-label="Code du robot"></textarea><label for="test">Un message pour l’essayer</label><input id="test" autocomplete="off"><div class="rang"><button class="fort" id="essayer">Essayer</button><button class="doux" id="garder">Garder</button><button class="doux" id="origine">Robot d’origine</button></div><pre id="sortie"></pre><h2>Le secret du groupe</h2><p id="secetat"></p><p>Choisissez ensemble une phrase et dites-la de vive voix. Seuls les téléphones qui l’ont pourront lire.</p><input id="phrase" maxlength="80" autocomplete="off" autocapitalize="off" aria-label="Phrase secrète" placeholder="Au moins 4 mots"><div class="rang"><button class="fort" id="secok">Mettre le secret</button><button class="doux" id="secnon">Enlever</button></div><p>Prends 4 mots sans rapport entre eux. Un mot simple se devine.</p><button class="doux" id="vider">Effacer les messages du groupe</button></div></section>
 </div>
@@ -2725,13 +2725,15 @@ const Modem = (function () {
   const crc = (a) => { let c = 0xffff; for (const b of a) { c ^= b << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1 ^ 0x1021) & 0xffff : c << 1 & 0xffff; } return c; };
 
   // ---- deux façons de chanter ----
-  // près : deux notes courtes à la fois. loin : une seule note pincée, plus longue, sur une gamme pentatonique.
+  // près : deux notes courtes à la fois. loin : une seule note, plus longue, dans la même zone aiguë : aucune de ses harmoniques ne retombe sur une autre note.
+  // chanson : une note pincée sur une gamme pentatonique. Jolie, mais un petit haut-parleur la déforme.
   const GAMME = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36].map((d) => 587.33 * 2 ** (d / 12));
   const MAX = 150, NT = 4, PAS = 93.75, S = 8;
   const parite = (n) => Math.min(60, 8 + 2 * Math.ceil(n / 5));
   const MODES = {
     pres: { T: 0.08, W: 0.052, bases: [1500, 3187.5], amp: 0.42, seuil: 0.3, appel: [0, 15, 15, 0, 3, 12, 12, 3, 5, 10, 10, 5, 1, 14, 8, 7] },
-    loin: { T: 0.16, W: 0.12, bases: [0], gamme: GAMME, amp: 0.9, seuil: 0.38, appel: [0, 15, 4, 11, 7, 2, 13, 8, 1, 14, 5, 10] }
+    loin: { T: 0.16, W: 0.12, bases: [1546.875], amp: 0.9, seuil: 0.38, appel: [0, 15, 4, 11, 7, 2, 13, 8, 1, 14, 5, 10] },
+    chanson: { T: 0.16, W: 0.12, bases: [0], gamme: GAMME, amp: 0.9, seuil: 0.38, appel: [0, 15, 4, 11, 7, 2, 13, 8, 1, 14, 5, 10] }
   };
   for (const m in MODES) { const c = MODES[m]; c.nom = m; c.G = c.bases.length; c.hop = c.T / S; c.F = c.gamme ? c.gamme.slice() : []; if (!c.gamme) for (const b of c.bases) for (let i = 0; i < 16; i++) c.F.push(b + i * PAS); c.na = c.appel.length / c.G; c.po = 2 / c.G; }
 
@@ -2754,7 +2756,7 @@ const Modem = (function () {
 
   // ---- une chanson : le message, avec une introduction et une basse ----
   function chanson(texte, sr) {
-    const v = chante(texte, sr, 'loin'), T = 0.16, d = 32 * T, o = Math.round((d - 0.1) * sr), fin = d + v.length / sr, x = new Float32Array(Math.ceil((fin + 5) * sr));
+    const v = chante(texte, sr, 'chanson'), T = 0.16, d = 32 * T, o = Math.round((d - 0.1) * sr), fin = d + v.length / sr, x = new Float32Array(Math.ceil((fin + 5) * sr));
     const corde = (t, f, a) => { const i0 = Math.round(t * sr); for (let i = 0; i < 1.6 * sr && i0 + i < x.length; i++) { const s = i / sr; x[i0 + i] += a * Math.min(1, i / (0.004 * sr)) * Math.exp(-2.8 * s) * (Math.sin(2 * Math.PI * f * s) + 0.35 * Math.sin(4 * Math.PI * f * s)); } };
     const B = [146.83, 110, 146.83, 98, 123.47, 110, 146.83, 146.83], I = [5, 3, 2, 3, 4, 3, 0, -1, 2, 3, 5, 7, 5, 4, 3, -1];
     const tf = Math.ceil(fin / 0.64) * 0.64;
